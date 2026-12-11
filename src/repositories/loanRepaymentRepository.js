@@ -60,7 +60,8 @@ export const LoanRepaymentRepository = Object.freeze({
     if (!loan?.id || !transactionId) throw new Error('Select a saved loan payment before correcting it.')
     const paymentDate = String(changes.paymentDate || '').trim()
     const amount = Number(changes.amount)
-    const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(paymentDate) && new Date(paymentDate + 'T00:00:00.000Z').toISOString().slice(0, 10) === paymentDate
+    const parsedDate = new Date(paymentDate + 'T00:00:00.000Z')
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(paymentDate) && Number.isFinite(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === paymentDate
     if (!validDate) throw new Error('Enter a valid payment date.')
     if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter a valid payment amount.')
     const db = await initializeCanonicalStorage()
