@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { calculateFuelQuantityKg, calculateFuelPeriodSummary } from '../domain/math/fuel.js'
+import { calculateFuelQuantityKg, calculateFuelPeriodSummary, calculateRollingFuelCostPerKm } from '../domain/math/fuel.js'
 import { validateFuelEntry } from '../domain/work/fuel.js'
 
 assert.equal(calculateFuelQuantityKg(500, 100), 5)
@@ -50,5 +50,9 @@ const fuelStore = fs.readFileSync(new URL('../stores/fuel.js', import.meta.url),
 const fuelDomain = fs.readFileSync(new URL('../domain/math/fuel.js', import.meta.url), 'utf8')
 assert.doesNotMatch(workService, /calculateRollingFuelCostPerKm|calculateFuelMetrics|getFuelMetrics/)
 assert.doesNotMatch(fuelStore, /metrics|calculateFuelMetrics|rollingCostPerKm/)
-assert.doesNotMatch(fuelDomain, /rollingCostPerKm|averageMileageKmPerKg|latestMileageKm/)
+const currentRollingFuel = calculateRollingFuelCostPerKm(logs, 10)
+assert.equal(currentRollingFuel.completedIntervals, 2, 'Current full-tank intervals remain an active source for the current fuel rate.')
+assert.equal(currentRollingFuel.latestMileageKm, 200)
+assert.ok(Math.abs(currentRollingFuel.rollingCostPerKm - 3.5) < 1e-9)
+assert.doesNotMatch(fuelDomain, /historicalFuelBackfill|syntheticFuelHistory|backfillFuelLogs/i, 'Historical Fuel backfill remains deferred; current saved full-tank intervals remain active.')
 console.log('Fuel domain contract: PASS — only saved fuel quantity and full-tank period cost/km calculations remain.')
