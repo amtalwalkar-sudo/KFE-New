@@ -616,7 +616,15 @@ Business rules must remain independent of:
 
 Providers are replaceable infrastructure adapters.
 
-## 20. Effective dates, active days and driver-facing presentation\n\n- Applicable manual source entries must include an explicit business/effective date. The effective date is distinct from createdAt/updatedAt and governs reporting-period attribution where the source rule requires it.\n- Corrections preserve the original source/audit history and record the corrected business value/effective date separately from the correction timestamp.\n- Active-day evidence is derived from Work/Shift plus assigned completed rides, using the 04:00 IST operational-date boundary.\n- Driver-facing screens show only relevant human-readable information: meaningful labels, dates, amounts, units, periods and concise actionable explanations. Do not expose internal IDs, database/store names, developer comments, debug text, test labels or implementation terminology to drivers.\n- Operating Breakeven and Full-Cost Breakeven must be separately named; incomplete or failed results must be explained in plain language and never presented as complete.\n\n## 21. Governing rule
+## 20. Effective dates, active days and driver-facing presentation
+
+- Applicable manual source entries must include an explicit business/effective date. The effective date is distinct from createdAt/updatedAt and governs reporting-period attribution where the source rule requires it.
+- Corrections preserve the original source/audit history and record the corrected business value/effective date separately from the correction timestamp.
+- Active-day evidence is derived from Work/Shift plus assigned completed rides, using the 04:00 IST operational-date boundary.
+- Driver-facing screens show only relevant human-readable information: meaningful labels, dates, amounts, units, periods and concise actionable explanations. Do not expose internal IDs, database/store names, developer comments, debug text, test labels or implementation terminology to drivers.
+- Operating Breakeven and Full-Cost Breakeven must be separately named; incomplete or failed results must be explained in plain language and never presented as complete.
+
+## 21. Governing rule
 
 > **Admin manages inputs; KFE calculates everything else.**
 
