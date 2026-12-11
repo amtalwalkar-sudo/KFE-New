@@ -63,11 +63,12 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   const sourceEvidence = snapshot?.readEvidence || {}
   const readFailed = store => sourceEvidence?.[store]?.status === 'UNAVAILABLE'
   const readFailureReason = store => sourceEvidence?.[store]?.reason || (store ? 'SOURCE_READ_FAILED' : 'SOURCE_UNAVAILABLE')
-  const loanSourceFailed = ['loans', 'loan_payments', 'prepayments'].some(readFailed)
+  const loanStoreReadFailed = readFailed('loans')
   const loanRecords = live(snapshot?.loans)
   const paymentRecords = live(snapshot?.loanPayments)
   const prepaymentRecords = live(snapshot?.prepayments)
   const candidateLoans = loanRecords.filter(loan => { const status = String(loan.status || '').toUpperCase(); return !status || status === 'ACTIVE' }).filter(loan => !dateOf(loan.startDate) || dateOf(loan.startDate) <= currentAsOf)
+  const loanSourceFailed = loanStoreReadFailed || (candidateLoans.length > 0 && (readFailed('loan_payments') || readFailed('prepayments')))
   const validCandidateLoans = candidateLoans.filter(loan => loan?.principal != null && String(loan.principal).trim() !== '' && Number.isFinite(Number(loan.principal)) && Number(loan.principal) > 0).filter(loan => loan?.tenureMonths != null && String(loan.tenureMonths).trim() !== '' && Number.isFinite(Number(loan.tenureMonths)) && Number(loan.tenureMonths) > 0).filter(loan => loan?.annualInterestRatePercent != null && String(loan.annualInterestRatePercent).trim() !== '' && Number.isFinite(Number(loan.annualInterestRatePercent)) && Number(loan.annualInterestRatePercent) >= 0).filter(loan => dateOf(loan.startDate))
   // Until multi-loan aggregation is defined by the business rules, refuse to
   // report a single-loan result when more than one active loan is in scope.
@@ -133,34 +134,39 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   const monthHistoricalMaintenanceRecovery = readFailed('vehicles') || readFailed('settings') || !live(snapshot?.vehicles).length || !businessStart
     ? NaN
     : calculateHistoricalMaintenanceRecoveryForRange({ vehicles: snapshot?.vehicles || [], businessStartDate: businessStart, range: breakEvenMonthRange })
-  const breakEven = deriveAuthoritativeBreakEven({ breakEvenInputs: snapshot?.breakEvenInputs || [], range: breakEvenMonthRange, loanScheduledObligation: monthScheduledEmi, loanInputAvailable: !!activeLoan && !hasIncompleteActiveLoan && Number.isFinite(Number(monthScheduledEmi)), loanNotApplicable: candidateLoans.length === 0 && !loanSourceFailed, preBusinessRecovery: monthPreBusinessRecovery, historicalMaintenanceRecovery: monthHistoricalMaintenanceRecovery, renewalProvision: readFailed('compliance_records') ? NaN : monthlyBase.renewalProvision, complianceInputAvailable: !readFailed('compliance_records') && live(snapshot?.compliance).length > 0, fuelCostPerKm: monthlyEvidenceBase.breakEvenInputs?.fuelCostPerKm ?? monthlyEvidenceBase.fuelCostPerKm, fuelCostPerKmStatus: monthlyEvidenceBase.breakEvenInputs?.fuelEvidence?.status || CALCULATION_STATUS.UNAVAILABLE, vehicleKm: normalizedMonthlyKm, vehicleKmSource: normalizedMonthlyKmSource })
+  const breakEven = deriveAuthoritativeBreakEven({ breakEvenInputs: snapshot?.breakEvenInputs || [], range: breakEvenMonthRange, loanScheduledObligation: monthScheduledEmi, loanInputAvailable: !!activeLoan && !hasIncompleteActiveLoan && Number.isFinite(Number(monthScheduledEmi)), loanNotApplicable: candidateLoans.length === 0 && !loanSourceFailed, preBusinessRecovery: monthPreBusinessRecovery, historicalMaintenanceRecovery: monthHistoricalMaintenanceRecovery, renewalProvision: readFailed('compliance_records') ? NaN : monthlyBase.renewalProvision, complianceInputAvailable: !readFailed('compliance_records') && live(snapshot?.compliance).length > 0, fuelCostPerKm: monthlyEvidenceBase.breakEvenInputs?.fuelCostPerKm ?? monthlyEvidenceBase.fuelCostPerKm, fuelCostPerKmStatus: readFailed('fuel_logs') ? CALCULATION_STATUS.UNAVAILABLE : monthlyEvidenceBase.breakEvenInputs?.fuelEvidence?.status || CALCULATION_STATUS.UNAVAILABLE, vehicleKm: normalizedMonthlyKm, vehicleKmSource: normalizedMonthlyKmSource })
   // Never surface a partial total as the driver's break-even when loan evidence is incomplete.
-  const operatingAmount = breakEven.available ? breakEven.monthlyBreakEvenRevenue : Number.isFinite(breakEven.indicativeMonthlyBreakEvenRevenue) ? breakEven.indicativeMonthlyBreakEvenRevenue : null
+  const operatingFailureStore = ['break_even_inputs','fuel_logs','shifts','loans','loan_payments','prepayments','vehicles','settings','compliance_records'].find(store => readFailed(store) && !(store === 'loan_payments' || store === 'prepayments') || ((store === 'loan_payments' || store === 'prepayments') && loanSourceFailed))
+  const operatingFailureReason = operatingFailureStore ? readFailureReason(operatingFailureStore) : breakEven.reason || null
+  const operatingAvailable = breakEven.available && !operatingFailureStore
+  const operatingAmount = operatingAvailable ? breakEven.monthlyBreakEvenRevenue : Number.isFinite(breakEven.indicativeMonthlyBreakEvenRevenue) ? breakEven.indicativeMonthlyBreakEvenRevenue : null
   const operatingBreakeven = {
-    available: breakEven.available,
-    status: breakEven.status,
-    amount: breakEven.available ? breakEven.monthlyBreakEvenRevenue : null,
-    indicativeAmount: breakEven.status === CALCULATION_STATUS.INDICATIVE ? breakEven.indicativeMonthlyBreakEvenRevenue : null,
-    reason: breakEven.reason || null,
+    available: operatingAvailable,
+    status: operatingAvailable ? CALCULATION_STATUS.AUTHORITATIVE : operatingFailureStore ? CALCULATION_STATUS.UNAVAILABLE : breakEven.status,
+    amount: operatingAvailable ? breakEven.monthlyBreakEvenRevenue : null,
+    indicativeAmount: !operatingAvailable && !operatingFailureStore && breakEven.status === CALCULATION_STATUS.INDICATIVE ? breakEven.indicativeMonthlyBreakEvenRevenue : null,
+    reason: operatingFailureReason,
     evidence: breakEven.evidence || null,
     trace: breakEven.trace || null,
   }
   const challanReadFailed = readFailed('traffic_challans')
   const monthFromKey = istDateKey(breakEvenMonthRange?.from)
   const monthToKey = istDateKey(breakEvenMonthRange?.to)
-  const trafficChallanAmount = live(snapshot?.trafficChallans).filter(row => {
+  const relevantChallans = live(snapshot?.trafficChallans).filter(row => {
     const key = istDateKey(row.effectiveDate)
     return key && monthFromKey && monthToKey && key >= monthFromKey && key <= monthToKey
-  }).reduce((sum, row) => sum + money(row.amount), 0)
-  const fullCostAmount = breakEven.available && !challanReadFailed ? breakEven.monthlyBreakEvenRevenue + trafficChallanAmount : null
+  })
+  const invalidChallan = relevantChallans.some(row => !Number.isFinite(Number(row.amount)) || Number(row.amount) <= 0)
+  const trafficChallanAmount = relevantChallans.reduce((sum, row) => sum + money(row.amount), 0)
+  const fullCostAmount = operatingAvailable && !challanReadFailed && !invalidChallan ? breakEven.monthlyBreakEvenRevenue + trafficChallanAmount : null
   const fullCostBreakeven = {
     available: fullCostAmount != null,
     status: fullCostAmount != null ? CALCULATION_STATUS.AUTHORITATIVE : challanReadFailed || breakEven.status === CALCULATION_STATUS.UNAVAILABLE ? CALCULATION_STATUS.UNAVAILABLE : CALCULATION_STATUS.INDICATIVE,
     amount: fullCostAmount,
     indicativeAmount: fullCostAmount == null && operatingAmount != null && !challanReadFailed ? operatingAmount + trafficChallanAmount : null,
-    reason: challanReadFailed ? readFailureReason('traffic_challans') : breakEven.reason || null,
+    reason: challanReadFailed ? readFailureReason('traffic_challans') : invalidChallan ? 'INCOMPLETE_TRAFFIC_CHALLAN_INPUT' : operatingFailureReason,
     components: { operatingBreakeven: operatingAmount, trafficChallans: challanReadFailed ? null : trafficChallanAmount },
-    evidence: calculationEvidence({ status: fullCostAmount != null ? CALCULATION_STATUS.AUTHORITATIVE : CALCULATION_STATUS.UNAVAILABLE, reason: challanReadFailed ? readFailureReason('traffic_challans') : breakEven.reason || null, dependencies: { operatingBreakeven: breakEven.status, trafficChallans: !challanReadFailed } }),
+    evidence: calculationEvidence({ status: fullCostAmount != null ? CALCULATION_STATUS.AUTHORITATIVE : CALCULATION_STATUS.UNAVAILABLE, reason: challanReadFailed ? readFailureReason('traffic_challans') : invalidChallan ? 'INCOMPLETE_TRAFFIC_CHALLAN_INPUT' : operatingFailureReason, dependencies: { operatingBreakeven: operatingBreakeven.status, trafficChallans: !challanReadFailed && !invalidChallan } }),
   }
   const targetReadFailed = readFailed('driver_targets')
   const monthKey = istMonthKey(breakEvenMonthRange?.to)
@@ -168,12 +174,14 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   const activeDayEvidence = targetReadFailed
     ? { available: false, activeDays: null, reason: readFailureReason('driver_targets') }
     : deriveActiveDayEvidence({ shifts: snapshot?.shifts || [], trips: snapshot?.trips || [], driverId: targetRecord?.driverId, monthKey, readEvidence: sourceEvidence })
-  const driverTarget = deriveAuthoritativeDriverTarget({
-    fullCostBreakeven: fullCostBreakeven.amount,
-    fullCostStatus: fullCostBreakeven.status,
-    targetRecord,
-    activeDayEvidence,
-  })
+  const driverTarget = targetReadFailed
+    ? { available: false, status: 'UNAVAILABLE', reason: readFailureReason('driver_targets'), monthlyTarget: null, achievementStatus: 'UNAVAILABLE' }
+    : deriveAuthoritativeDriverTarget({
+        fullCostBreakeven: fullCostBreakeven.amount,
+        fullCostStatus: fullCostBreakeven.status,
+        targetRecord,
+        activeDayEvidence,
+      })
 
   const breakEvenFuelCost = (breakEven.available || breakEven.status === CALCULATION_STATUS.INDICATIVE) && Number.isFinite(Number(breakEven.fuelCostPerKm)) && breakEven.vehicleKm != null && Number.isFinite(Number(breakEven.vehicleKm))
     ? Number(breakEven.fuelCostPerKm) * Number(breakEven.vehicleKm)
