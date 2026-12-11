@@ -2,11 +2,11 @@
 >
 > The authoritative current launch roadmap is `KFE_LAUNCH_MASTER_PLAN.md`. The current active phase is controlled by `KFE_LAUNCH_STATUS.md`. This file preserves historical phase evidence only; its phase status and sequencing statements must not override the current launch plan.
 
-# KFE Phase 3 Freeze
+# Historical KFE Phase 3 Freeze — Ride Capture & Ingestion
 
 **Phase:** 3 — Ride Capture & Ingestion  
 **Status:** FROZEN  
-**Verification:** pending final coordinated verification CI for the Phase 3 correction and Phase 4 entry
+**Verification:** historical record only. Current Phase 3 financial implementation and closeout are governed by KFE_LAUNCH_MASTER_PLAN.md, KFE_LAUNCH_STATUS.md and docs/PHASE_3_FINANCIAL_CLOSEOUT.md.
 
 ## Frozen decisions
 
@@ -27,7 +27,9 @@
 
 Any later change to these boundaries, provider independence, canonical Trip ownership, provenance, lifecycle, or calculation authority must be treated as explicit design drift and reviewed before amendment.
 
-## Phase 3 exit evidence
+## Historical Phase 3 exit evidence
+
+This record refers to the earlier Ride Capture & Ingestion phase numbering. It does not declare the current financial Phase 3 complete and does not authorize Phase 4.
 
 The implemented path is:
 
