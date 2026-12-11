@@ -1,68 +1,77 @@
-# KFE Launch Master Plan
+# KFE Implementation Roadmap
 
-**Status:** Authoritative
-**Current product scope:** `KFE_BUSINESS_RULES_REGISTER.md`
-**Current Android acceptance:** `KFE_ANDROID_RELEASE_GATE.md`
+**Status:** AUTHORITATIVE — CURRENT USER-APPROVED ROADMAP  
+**Product/business authority:** `KFE_BUSINESS_RULES_REGISTER.md`  
+**Architecture authority:** `docs/KFE-ARCHITECTURE-CONTRACT.md`  
+**Canonical data authority:** `docs/KFE-CANONICAL-DATA-CONTRACT.md`  
+**Driver-facing UI authority:** `docs/UI-UX-SHELL-CONTRACT.md`  
+**Acceptance evidence:** `docs/ACCEPTANCE_MATRIX.md` and `docs/PHASE_3_FINANCIAL_CLOSEOUT.md`
 
-This plan retains the numbered governance gates while updating their meaning to the simplified KFE product. Older phase-freeze documents and CI records are historical evidence only; they cannot restore retired features or override current authorities.
+## 1. Scope decision
 
-## Current product boundary
+The current user-approved product includes the Phase 3 financial requirements and the newer Driver Target / Full-Cost Breakeven decisions. These supersede the simplified product boundary recorded in older revisions of the business-rule register, canonical data contract, UI contract, Android gate, and launch status.
 
-1. PWA-owned shift start/end and shared Work/ride workflow.
-2. Native Android overlay for ride actions during an active shift.
-3. Four offline-capable, event-time GPS snapshots.
-4. Read-only Timeline with user-initiated, manual-only locality resolution.
-5. Basic recorded-data Performance.
-6. Basic Admin forms and saved source data.
-7. Essential local backup, Dropbox backup, restore and recovery safeguards.
+The following are active requirements, not historical or optional features:
 
-No retired targets, provisions, forecasts, break-even, profitability, loan amortization/payment allocation, personal/dead-kilometre allocation, movement reconciliation, ride-distance/route calculations, OCR ride import, or separate notification product may be reintroduced without explicit user approval.
+- Separate Operating Breakeven and Full-Cost Breakeven outputs.
+- Traffic challans are excluded from Operating Breakeven and included only in the Full-Cost view as the applicable non-operating cost.
+- Full-Cost Breakeven must use isolated, authoritative source reads; each failure reason must reach the correct component while shared prerequisites remain shared.
+- Driver Target achievement uses the real, complete Full-Cost Breakeven result.
+- Driver Target is a fixed monthly surplus above Full-Cost Breakeven. Active days affect classification and averages; they do not prorate the monthly target.
+- Active-day evidence is based on Work/Shift plus assigned completed rides and follows the 04:00 operational-date boundary.
+- Manual source entries carry an explicit business/effective date, distinct from their created/recorded timestamp.
+- Performance and Admin provide usable human-facing entry, correction, and explanation paths. Driver-facing screens show relevant human-readable information only; internal IDs, developer comments, implementation labels and diagnostics are not driver content.
 
-## Phase sequence
+The previous simplified scope and its statements that targets, breakeven and financial models are retired are superseded. Historical PRs and merged commits remain immutable history; this decision does not rewrite or unmerge them.
 
-| Phase | Name | Exit |
+## 2. Phase sequence
+
+| Phase | Name | Exit condition |
 |---|---|---|
-| 0 | Roadmap Control | Current scope, authorities and release sequence agree |
-| 1 | Business Rules Audit | Current business-rule register is complete and authoritative |
-| 2 | Fix Business-Rule Defects | Accepted in-scope rule defects fixed or explicitly dispositioned |
-| 3 | Business Rules Re-Audit | Current business rules and calculation boundaries verified |
-| 4 | Whole-Application Architecture Audit | PWA, application, domain, persistence and Capacitor ownership audited |
-| 5 | Architecture and Product Cleanup | In-scope defects fixed; obsolete active paths/docs removed or classified historical |
-| 6 | Operational Re-Audit | Work, Timeline, Performance and Admin source flows verified in automation |
-| 7 | Data / Recovery Gate | Backup/export/restore, reset and recovery safeguards verified |
-| 8 | Security / Permissions Gate | Permission denial, Android capability and security boundaries verified |
-| 9 | Production Configuration Gate | Production PWA and Android configuration verified |
-| 10 | Release Candidate Freeze | Freeze the exact release candidate source commit, PWA build and APK identity for acceptance |
-| 11 | Controlled Real-World / Physical-Device Pilot | Exact APK exercised on the target phone; real-world workflow and GPS evidence recorded |
-| 12 | Pilot Reconciliation | Phone activity, saved rides/fuel, Timeline, Performance, Admin and backup state reconcile |
-| 13 | Final Release Gate | Latest exact revision has green CI, required device evidence and no unresolved release blocker |
-| Launch | Real-world operation | Phase 13 pass and explicit release authorization |
+| 0 | Roadmap and authority reconciliation | Approved decisions are reconciled across authoritative documents; conflicts are explicitly superseded |
+| 1 | Business rules and data-lineage audit | Inputs, formulas, periods, effective dates, exclusions and source owners are explicit |
+| 2 | Business-rule defect correction | Accepted defects and regressions are fixed; Phase 2 final-head verification is recorded |
+| 3 | Financial implementation and acceptance closeout | Four closeout workstreams are implemented and verified; rendered UI input/correction evidence exists; all six CI gates pass on the exact final head |
+| 4 | Whole-application follow-on audit | Begins only after Phase 3 closeout conditions are demonstrably satisfied |
 
-## Phase 9 — Production Configuration Gate
+Phase 3 remains active. Do not mark it closed or start Phase 4 based on documentation changes alone.
 
-Verify production PWA assets, Capacitor configuration, Android manifest and release configuration, local backup boundaries, Dropbox live-app backup wiring, and absence of automatic background connectivity or cloud-backup loops. CI evidence is required for the exact candidate revision.
+## 3. Phase 3 closeout workstreams
 
-## Critical device-evidence rule
+The detailed checklist and evidence slots are in `docs/PHASE_3_FINANCIAL_CLOSEOUT.md` and `docs/ACCEPTANCE_MATRIX.md`. The closeout must cover:
 
-Physical Android/phone testing is part of Phase 11 and must occur before Phase 12 reconciliation and Phase 13 final release approval. It is not deferred until after the final release gate.
+1. Operating versus Full-Cost Breakeven contract, source lineage, traffic-challan treatment, and removal of ambiguous legacy totals across every presentation surface.
+2. Full-Cost source isolation, component-specific failure reasons, shared prerequisites, and calculation/read-model consistency.
+3. Driver Target correctness: actual Full-Cost Breakeven dependency, fixed monthly surplus rule, active-day evidence, 04:00 operational date, missing/zero/failure states, reconciliation and snapshot consistency.
+4. Human-facing input and correction flows, explicit effective dates, maintenance history, historical interval-to-daily-kilometre projection, browser–Room parity, and backup/restore where affected.
 
-CI, browser automation, source inspection, emulator smoke and APK creation do not prove physical-device behavior. Missing device evidence remains pending and must never be marked PASS.
+Fuel historical maturation/backfill remains deferred until the preceding acceptance sequence is complete. Do not use that deferral to omit current Fuel correctness, source isolation, or already-approved acceptance tests.
 
-## Current acceptance sequence
+## 4. Verification and freeze rule
 
-1. Complete source/documentation cleanup on PR #412.
-2. Run all governance, business-foundation, UI-isolation, PWA build/runtime, persistence/recovery and Android exact-APK emulator gates on the latest head.
-3. Install that exact APK on the target phone and follow `KFE_ANDROID_RELEASE_GATE.md`.
-4. Fix any observed defect, rebuild, and rerun affected gates.
-5. Reconcile saved activity and recovery evidence.
-6. Confirm final release gates and obtain explicit user authorization before merge/release.
+Documentation reconciliation and independent verification preparation proceed together. Once the authoritative documents are reconciled:
 
-## Change control
+1. Incorporate only the remaining approved changes.
+2. Freeze and record the exact implementation head SHA.
+3. Run all six required CI gates against that exact SHA.
+4. Verify rendered Performance and Admin screens for the required input, validation, correction, failure, empty and success paths.
+5. Verify browser–Room parity and backup/restore for affected records.
+6. Record gate names, run identifiers, outcomes, rendered evidence, and unresolved limitations against the frozen SHA.
+
+A skipped, unavailable, stale-head, or unrelated workflow is not a pass. Any source change after the freeze invalidates the previous final-head verification and requires a new freeze and complete six-gate run.
+
+**Completion is conjunctive:** (a) all six required CI gates pass on the exact frozen implementation head, and (b) rendered UI acceptance evidence covers the required input and correction paths. Until both are true, report **IMPLEMENTATION UNDERWAY**.
+
+## 5. Historical GitHub state
+
+PRs #115, #116, #117 and #412 are closed and merged in GitHub. Their actual state is historical fact and must not be rewritten. Their merged code is part of repository history; it is not proof that the current approved financial requirements are implemented or accepted.
+
+## 6. Change control
 
 - The business-rule register owns business meaning and formulas.
-- The architecture contract owns layer and platform ownership.
-- The canonical data contract owns stored facts, relationships and preservation.
-- The operational lifecycle contract owns shift/trip transitions.
-- The Android release gate owns Android acceptance scenarios.
-- The launch status file records current progress; it does not redefine any authority.
-- Do not merge PR #412 without explicit user authorization.
+- The canonical data contract owns stored facts, relationships, timestamps and effective-date semantics.
+- The architecture contract owns layer and platform boundaries.
+- The UI/UX & Shell Contract owns driver-facing presentation and interaction requirements.
+- The acceptance matrix records test cases and evidence; it does not redefine formulas.
+- The launch status records progress only and cannot declare a gate passed without evidence.
+- Do not expand scope beyond the approved requirements above without explicit user approval.
