@@ -53,69 +53,6 @@ function deriveFullTankIntervals(logs = []) {
   return intervals.sort((a, b) => new Date(a.capturedAt || 0) - new Date(b.capturedAt || 0))
 }
 
-export function calculateRollingFuelCostPerKm(logs = [], windowSize = 10) {
-  const groups = new Map()
-  for (const row of (Array.isArray(logs) ? logs : []).filter(validFuel)) {
-    const vehicleId = vehicleIdOf(row)
-    if (!vehicleId) continue
-    if (!groups.has(vehicleId)) groups.set(vehicleId, [])
-    groups.get(vehicleId).push(row)
-  }
-
-  const fullTankRecords = [...groups.values()].flat().filter(fullTank).sort((a, b) => new Date(timestamp(a)) - new Date(timestamp(b)) || Number(a.odometer) - Number(b.odometer))
-  const intervals = []
-  for (const [vehicleId, vehicleRows] of groups) {
-    const ordered = vehicleRows.slice().sort((a, b) =>
-      new Date(timestamp(a)) - new Date(timestamp(b)) || Number(a.odometer) - Number(b.odometer))
-    const full = ordered.filter(fullTank)
-    for (let i = 1; i < full.length; i += 1) {
-      const previous = full[i - 1]
-      const current = full[i]
-      const km = Number(current.odometer) - Number(previous.odometer)
-      const cost = Number(current.amount ?? current.totalCost)
-      const storedKg = Number(current.quantityKg ?? current.kg)
-      const quantityKg = Number.isFinite(storedKg) && storedKg > 0
-        ? storedKg
-        : (calculateFuelQuantityKg(cost, current.pricePerKg ?? current.price_per_kg) || 0)
-      if (!(km > 0) || !(cost > 0)) continue
-      intervals.push({
-        startOdometer: Number(previous.odometer),
-        endOdometer: Number(current.odometer),
-        km,
-        cost,
-        quantityKg,
-        mileageKmPerKg: quantityKg > 0 ? km / quantityKg : null,
-        costPerKm: cost / km,
-        capturedAt: timestamp(current),
-        vehicleId
-      })
-    }
-  }
-
-  intervals.sort((a, b) => new Date(a.capturedAt || 0) - new Date(b.capturedAt || 0))
-  const observations = intervals.slice(-Math.max(1, Number(windowSize) || 10))
-  const totalKm = observations.reduce((sum, interval) => sum + interval.km, 0)
-  const totalCost = observations.reduce((sum, interval) => sum + interval.cost, 0)
-  const totalQuantityKg = observations.reduce((sum, interval) => sum + interval.quantityKg, 0)
-  const latest = observations.at(-1) || null
-
-  return {
-    rollingCostPerKm: observations.length
-      ? observations.reduce((sum, interval) => sum + interval.costPerKm, 0) / observations.length
-      : NaN,
-    latestMileageKm: latest?.km ?? null,
-    latestCostPerKm: latest?.costPerKm ?? null,
-    latestMileageKmPerKg: latest?.mileageKmPerKg ?? null,
-    averageCostPerKm: totalKm > 0 ? totalCost / totalKm : NaN,
-    averageMileageKmPerKg: totalQuantityKg > 0 ? totalKm / totalQuantityKg : NaN,
-    averageMileageKm: observations.length ? totalKm / observations.length : NaN,
-    observations,
-    completedIntervals: intervals.length,
-    baselineFullTank: fullTankRecords[0] || null,
-    latestFullTank: fullTankRecords.at(-1) || null
-  }
-}
-
 /**
  * Derive Timeline and Performance fuel headers from saved source facts.
  * All records are supplied so a previous full tank can act as the baseline
