@@ -283,17 +283,13 @@ The Full-Cost calculation consumes this burden according to its approved recover
 
 Where a category has a more specific frozen treatment, that specific treatment takes precedence over the generic 12-month rule.
 
-## 17. Rolling recovery / lifetime balance
+## 17. Active-day classification and averages
 
-Historical active-day actuals remain available for reporting and classification; they do not create a carried target balance or alter the fixed monthly target.
-
-At a conceptual level:
-
-`rollingBalance_next = rollingBalance_current + requiredRecoveryContribution - realizedTargetContribution`
-
-The exact stored sign convention must be consistent throughout the implementation. Positive/negative presentation must never be changed silently.
-
-Active financial days are the only days that participate in driver-target generation.
+- Active days are derived from Work/Shift plus assigned completed rides.
+- Operational date changes at 04:00 IST; events before 04:00 belong to the previous operational date.
+- Active days affect classification and averages only. They do not prorate, reduce or otherwise alter the fixed monthly Driver Target.
+- If an average daily target is displayed, it may be calculated from the fixed monthly target and qualifying active-day count. With zero active days, the average is unavailable; the monthly target itself remains unchanged.
+- Missing active-day evidence is an explicit unavailable state and cannot be treated as zero activity for a successful achievement classification.
 
 ## 18. Provision bucket balance
 
@@ -404,7 +400,7 @@ Regression vectors must cover, where applicable:
 | Actual prepayment cash outflow | Applied prepayment records |
 | Compliance planning | Compliance validity + cost |
 | Break-even | Loan/compliance daily fixed + vehicle-KM dynamic costs |
-| Driver target | Break-even + desired profit + frozen rolling recovery mechanism |
+| Driver Target | Actual complete Full-Cost Breakeven + fixed monthly surplus; active days affect classification/averages only |
 
 ## 26. Current formula conflicts explicitly retired
 
@@ -416,8 +412,8 @@ The following must not return:
 - break-even based only on business-trip KM;
 - an independent variable-cost-per-hour break-even component without an approved rule;
 - arbitrary new smoothing windows for the driver target;
-- treating the Admin-entered desired driver profit/take-home as the complete active-day target without the existing rolling recovery/surplus balance;
-- inventing a replacement recovery balance when the authoritative existing balance representation is unavailable;
+- prorating the fixed monthly Driver Target by active days, days elapsed or days remaining;
+- introducing a rolling target/recovery adjustment or arbitrary smoothing window;
 - invented “other business costs”.
 
 
