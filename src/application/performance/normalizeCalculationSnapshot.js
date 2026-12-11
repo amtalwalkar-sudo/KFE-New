@@ -65,7 +65,7 @@ const normalizeCompliance = record => normalizeRecord(record, {
   cost: ['amount', 'renewalCost', 'renewal_cost'],
 }, ['cost'])
 
-const normalizeLoanPayment = record => normalizeRecord(record, {
+const normalizeLoanTransaction = record => normalizeRecord(record, {
   loanId: ['loan_id'],
   paidOn: ['paid_on', 'paymentDate', 'payment_date'],
   amount: ['paidAmount', 'paid_amount'],
@@ -109,8 +109,14 @@ export const normalizeCalculationSnapshot = snapshot => ({
   maintenance: (snapshot?.maintenance || []).map(normalizeMaintenance).filter(Boolean),
   driverCollectedData: snapshot?.driverCollectedData || [],
   loans: (snapshot?.loans?.length ? snapshot.loans : snapshot?.loan ? [snapshot.loan] : []).map(normalizeLoan).filter(Boolean),
-  loanPayments: (snapshot?.loanPayments || []).map(normalizeLoanPayment).filter(Boolean),
-  prepayments: (snapshot?.prepayments || []).map(normalizePrepayment).filter(Boolean),
+  loanPayments: [
+    ...(snapshot?.loanPayments || []).map(normalizeLoanPayment).filter(Boolean),
+    ...(snapshot?.loanTransactions || []).filter(row => row?.type === 'EMI_PAYMENT').map(normalizeLoanTransaction).filter(Boolean),
+  ].filter((row, index, rows) => rows.findIndex(item => item.id === row.id) === index),
+  prepayments: [
+    ...(snapshot?.prepayments || []).map(normalizePrepayment).filter(Boolean),
+    ...(snapshot?.loanTransactions || []).filter(row => row?.type === 'PREPAYMENT').map(normalizeLoanTransaction).filter(Boolean),
+  ].filter((row, index, rows) => rows.findIndex(item => item.id === row.id) === index),
   driverTargets: (snapshot?.driverTargets || []).map(normalizeDriverTarget).filter(Boolean),
   breakEvenInputs: (snapshot?.breakEvenInputs || []).map(normalizeBreakEvenInput).filter(Boolean),
   settlements: (snapshot?.settlements || []).map(normalizeSettlement).filter(Boolean),
