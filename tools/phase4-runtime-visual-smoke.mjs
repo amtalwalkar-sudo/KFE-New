@@ -63,8 +63,10 @@ try{
       const field = page.getByLabel(label)
       await field.waitFor({state:'visible'})
       const tag = await field.evaluate(el=>el.tagName.toLowerCase())
-      if (tag === 'select') await field.selectOption({label:String(value)})
-      else await field.fill(String(value))
+      if (tag === 'select') {
+        await field.locator('option').filter({hasText:String(value)}).waitFor({state:'attached',timeout:10000})
+        await field.selectOption({label:String(value)})
+      } else await field.fill(String(value))
     }
   }
   const createAdminRecord = async (title, createLabel, fields) => {
