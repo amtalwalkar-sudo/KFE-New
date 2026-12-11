@@ -385,8 +385,10 @@ A calculation regression must be caught by deterministic calculation vectors rat
 The authoritative human-readable contracts have distinct scopes:
 
 1. `KFE_BUSINESS_RULES_REGISTER.md` — product scope and business meaning; sole business-rule authority.
-2. `docs/KFE-ARCHITECTURE-CONTRACT.md` — architecture, layer ownership, data authority and implementation boundaries.
-3. `docs/UI-UX-SHELL-CONTRACT.md` — presentation, shell, screen/component ownership, visual/interaction rules and UI/E2E verification.
+2. `docs/KFE-CALCULATION-SPECIFICATION.md` — arithmetic, units, periods and calculation dependencies.
+3. `docs/CALCULATION-AUTHORITY-MATRIX.md` — source-to-owner map and evidence-state boundaries; supporting, not a competing formula authority.
+4. `docs/KFE-ARCHITECTURE-CONTRACT.md` — architecture, layer ownership, data authority and implementation boundaries.
+5. `docs/UI-UX-SHELL-CONTRACT.md` — presentation, shell, screen/component ownership, visual/interaction rules and UI/E2E verification.
 
 When a concern crosses scopes, each contract governs its own responsibility: this architecture contract governs layer boundaries; the UI/UX & Shell Contract specializes presentation behavior and cannot override business/domain authority.
 
