@@ -16,7 +16,7 @@ assert.throws(() => BackupService.validateBackup({ ...valid, format: 'OTHER' }),
 const missingStore = structuredClone(emptyStores); delete missingStore.settings; assert.throws(() => BackupService.validateBackup({ ...valid, stores: missingStore }), /store set does not exactly match/)
 const duplicate = structuredClone(valid); duplicate.stores.vehicles = [{ id: 'x' }, { id: 'x' }]; assert.throws(() => BackupService.validateBackup(duplicate), /duplicate id/)
 const badId = structuredClone(valid); badId.stores.vehicles = [{ id: '' }]; assert.throws(() => BackupService.validateBackup(badId), /invalid record/)
-const legacyV4Names = ['financial_period_snapshots','settlements','shifts','fuel_logs','odoGaps','pending_mutations','days','trips','gps_snapshots','movement_artifacts','vehicles','drivers','compliance_records','maintenance_records','loans','loan_payments','prepayments','driver_targets','break_even_inputs','settings','audit_history']
+const legacyV4Names = ['financial_period_snapshots','settlements','shifts','fuel_logs','odoGaps','pending_mutations','days','trips','gps_snapshots','movement_artifacts','vehicles','drivers','compliance_records','maintenance_records','loans','loan_transactions','loan_payments','prepayments','driver_targets','break_even_inputs','settings','audit_history']
 const oldV4Stores = Object.fromEntries(legacyV4Names.map(name => [name, []]))
 const oldV4 = { ...valid, formatVersion: 4, source: { ...valid.source, dbVersion: 16 }, stores: oldV4Stores }
 const migratedV4 = BackupService.validateBackup(oldV4)
