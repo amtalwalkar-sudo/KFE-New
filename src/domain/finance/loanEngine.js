@@ -80,7 +80,7 @@ export function calculateEmi(principal, tenureMonths, annualInterestRatePercent)
 function prepaymentsBeforeOrOn(prepayments, loanId, date) {
   const boundary = dateOf(date)?.getTime() ?? Infinity
   return live(prepayments)
-    .filter(record => record.loanId === loanId && String(record.status || '').toLowerCase() === 'applied')
+    .filter(record => record.loanId === loanId && ['applied', 'confirmed'].includes(String(record.status || '').toLowerCase()))
     .filter(record => (dateOf(record.paidOn)?.getTime() ?? Infinity) <= boundary)
     .sort((a, b) => (dateOf(a.paidOn)?.getTime() ?? 0) - (dateOf(b.paidOn)?.getTime() ?? 0))
 }
