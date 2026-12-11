@@ -1,20 +1,22 @@
+
 # KFE Deferred Scope Register
 
-**Status:** Scope guard only; not an active feature roadmap.
-**Authority:** `KFE_BUSINESS_RULES_REGISTER.md`.
+**Status:** Scope guard only; not an active feature roadmap.  
+**Authority:** KFE_BUSINESS_RULES_REGISTER.md and KFE_LAUNCH_MASTER_PLAN.md.
 
-No feature in this file is approved for implementation merely by appearing here. The current product is limited to Work/ride workflow, Timeline, basic recorded-data Performance, basic Admin forms/data, Capacitor-native Android overlay/GPS, and essential backup/recovery.
+The current user-approved product includes the Phase 3 financial scope: separate Operating Breakeven and Full-Cost Breakeven, traffic-challan treatment, fixed-surplus Driver Target, effective-dated financial source inputs, actual loan repayment/prepayment history, and their input/correction/read-model acceptance. These items are active requirements and are not deferred backlog items.
 
-## Explicitly out of scope unless requested
+## Explicitly deferred or out of scope unless separately approved
 
-- Targets, forecasts, break-even, provisions, profitability projections and loan amortization.
-- Ride-distance calculations, route tracing, continuous GPS tracking and automatic locality resolution.
-- OCR/multimodal ride import or synthetic business data.
-- Separate notification products or alternate shells/workflows.
-- New accounting, ledger, settlement, prepayment or finance dashboards.
+- Historical Fuel backfill, synthetic fills, inferred readings or fabricated historical odometer/fuel data. Current valid full-tank interval calculations remain active.
+- Screenshot/OCR ride import and provider-specific extraction workflows.
+- Route tracing, ride-distance calculations and continuous GPS tracking.
+- General profitability projections or unrelated forecasting products beyond the approved Driver Target.
+- A standalone accounting ledger or unrelated finance dashboard beyond the approved source forms and read-only Performance outputs.
+- Separate notification products, alternate shells or unrelated workflows.
 
-Historical data may remain in compatibility/recovery stores where required for backup/restore. Its presence does not reactivate the retired workflow or calculation.
+Historical records may remain in compatibility/recovery stores where required for backup/restore. Their presence alone does not reactivate an unrelated workflow. Approved legacy financial source records must not be discarded merely because an earlier simplified-scope migration retired their UI.
 
 ## Change rule
 
-A capability can enter scope only after explicit user approval and an update to the business-rule register, affected architecture/data contracts, tests, and implementation plan.
+A new capability can enter scope only after explicit user approval and reconciliation of the business-rule register, calculation specification/source map, affected architecture/data contracts, tests and implementation plan.
