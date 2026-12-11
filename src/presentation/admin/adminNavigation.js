@@ -19,8 +19,6 @@ export const ADMIN_NAVIGATION_ITEMS = Object.freeze([
   Object.freeze({ key: 'compliance', category: 'Vehicle Records', title: 'Compliance', icon: '✓' }),
   Object.freeze({ key: 'maintenance', category: 'Vehicle Records', title: 'Maintenance', icon: '🔧' }),
   Object.freeze({ key: 'loan', category: 'Finance', title: 'Loan', icon: '₹' }),
-  Object.freeze({ key: 'loanPayment', category: 'Finance', title: 'Loan Payment', icon: '₹' }),
-  Object.freeze({ key: 'prepayment', category: 'Finance', title: 'Loan Prepayment', icon: '↗' }),
   Object.freeze({ key: 'settlement', category: 'Finance', title: 'Maintenance / Compliance Payment', icon: '✓' }),
   Object.freeze({ key: 'driverTarget', category: 'Finance', title: 'Driver Monthly Target', icon: '◎' }),
   Object.freeze({ key: 'breakEvenInputs', category: 'Finance', title: 'Breakeven Planning', icon: '↗' }),
