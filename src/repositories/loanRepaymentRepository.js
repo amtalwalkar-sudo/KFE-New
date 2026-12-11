@@ -54,13 +54,14 @@ export const LoanRepaymentRepository = Object.freeze({
       tx.onerror = () => fail(tx.error || new Error('Unable to save the loan payment.'))
       tx.onabort = () => { if (!failed) { failed = true; reject(tx.error || new Error('Loan payment was not saved.')) } }
     })
-  },,
+  },
 
   async update(loan, transactionId, changes = {}) {
     if (!loan?.id || !transactionId) throw new Error('Select a saved loan payment before correcting it.')
     const paymentDate = String(changes.paymentDate || '').trim()
     const amount = Number(changes.amount)
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(paymentDate) || Number.isNaN(new Date(paymentDate + 'T00:00:00+05:30').getTime())) throw new Error('Enter a valid payment date.')
+    const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(paymentDate) && new Date(paymentDate + 'T00:00:00.000Z').toISOString().slice(0, 10) === paymentDate
+    if (!validDate) throw new Error('Enter a valid payment date.')
     if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter a valid payment amount.')
     const db = await initializeCanonicalStorage()
     return new Promise((resolve, reject) => {
@@ -87,8 +88,8 @@ export const LoanRepaymentRepository = Object.freeze({
         writeMutationAndAudit(tx.objectStore('pending_mutations'), tx.objectStore('audit_history'), { entityId: transactionId, entityType: 'loan_transaction', action: 'UPDATE', payload: updated, createdAt: updated.updatedAt })
         if (currentRecord.type === 'PREPAYMENT') writeMutationAndAudit(tx.objectStore('pending_mutations'), tx.objectStore('audit_history'), { entityId: loan.id, entityType: 'loan', action: 'PREPAYMENT_CORRECTION', payload: { loanId: loan.id, transactionId, amount, paymentDate }, createdAt: updated.updatedAt })
       }
-      loanRequest.onsuccess = () => { currentLoan = loanRequest.result; commit() }
-      recordRequest.onsuccess = () => { currentRecord = recordRequest.result; commit() }
+      loanRequest.onsuccess = () => { currentLoan = loanRequest.result; if (!currentLoan) { fail(new Error('This loan no longer exists. Refresh the loan list and retry.')); return }; commit() }
+      recordRequest.onsuccess = () => { currentRecord = recordRequest.result; if (!currentRecord) { fail(new Error('This payment no longer exists. Refresh the loan history.')); return }; commit() }
       historyRequest.onsuccess = () => { historyRows = historyRequest.result || []; commit() }
       loanRequest.onerror = () => fail(loanRequest.error || new Error('Unable to verify the selected loan.'))
       recordRequest.onerror = () => fail(recordRequest.error || new Error('Unable to load the payment being corrected.'))
