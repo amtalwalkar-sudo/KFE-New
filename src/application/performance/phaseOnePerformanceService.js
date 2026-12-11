@@ -5,8 +5,7 @@ import { calculateFuelPeriodSummary } from '../../domain/math/fuel.js'
 import { getKfeReferenceNow, istDateKey, istDateRange, reportingRangeFor } from '../../domain/time/ist.js'
 import { derivePhaseOnePerformanceOverview } from '../../domain/performance/phaseOneOverview.js'
 import { normalizeCalculationSnapshot } from './normalizeCalculationSnapshot.js'
-import { deriveFinanceAwarePerformance } from '../../domain/performance/financePerformanceAdapter.js'
-import { previousRange } from '../../domain/performance/performanceEngineV2.js'
+import { FinancePerformanceService } from './financePerformanceService.js'
 
 const PERIODS = Object.freeze({ DAY: 'DAY', WEEK: 'WEEK', MONTH: 'MONTH' })
 const live = records => (Array.isArray(records) ? records : []).filter(row => !row?.deletedAt && row?.deleted !== true)
@@ -38,7 +37,7 @@ export const PhaseOnePerformanceService = Object.freeze({
       fuelCostPerKm: fuelSummary.averageCostPerKm,
       fuelCostPerKmSource: fuelSummary.intervalCount ? 'FULL_TANK_INTERVAL' : null,
     })
-    const financial = deriveFinanceAwarePerformance(snapshot, range, previousRange(range))
+    const financial = FinancePerformanceService.getOverview(snapshot, range)
     return { ...recorded, ...financial, snapshotAsOf: snapshot.asOf || rawSnapshot.asOf || null }
   },
 })
