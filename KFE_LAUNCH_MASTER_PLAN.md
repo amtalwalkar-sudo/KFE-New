@@ -68,7 +68,8 @@ PRs #115, #116, #117 and #412 are closed and merged in GitHub. Their actual stat
 
 ## 6. Change control
 
-- The business-rule register owns business meaning and formulas.
+- The business-rule register owns business meaning; `docs/KFE-CALCULATION-SPECIFICATION.md` owns arithmetic, units, period rules and formula dependencies.
+- `docs/CALCULATION-AUTHORITY-MATRIX.md` maps each financial concept to its canonical source, owner and evidence state.
 - The canonical data contract owns stored facts, relationships, timestamps and effective-date semantics.
 - The architecture contract owns layer and platform boundaries.
 - The UI/UX & Shell Contract owns driver-facing presentation and interaction requirements.
