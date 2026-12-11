@@ -10,7 +10,7 @@ const app = read('src/App.vue')
 const adminForms = read('src/application/admin/adminFormDefinitions.js')
 const backupPanel = read('src/components/admin/BackupRestorePanel.vue')
 
-assert.doesNotMatch(admin, /SyntheticDataPanel|driverTarget|maintenanceRate|prepayment|amortization|break.?even|provision/i)
+assert.match(admin, /Driver Monthly Target/); assert.match(admin, /Breakeven Planning/); assert.match(admin, /Loan Prepayment/); assert.doesNotMatch(admin, /\{\{\s*record\.id\s*\}\}/)
 assert.match(admin, /BackupRestorePanel/, 'Backup and restore must remain user-accessible')
 assert.doesNotMatch(app, /FirstRunSetupView/, 'Retired onboarding screen must not return to the active app shell.')
 assert.match(adminForms, /businessStartDate/, 'The basic Admin form must capture the business start date')
