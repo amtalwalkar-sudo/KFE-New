@@ -79,6 +79,38 @@ export const ADMIN_FORM_DEFINITIONS={
       textarea('notes','Notes',{section:'Additional context'})
     ]
   },
+  loanPayment:{
+    key:'loanPayment',title:'Loan Payments',createLabel:'Loan Payment',category:'finance',calculationRole:'authoritative-payment-record',
+    fields:[
+      select('loanId','Loan',[],{section:'Actual payment',required:true}),
+      date('paidOn','Actual payment date',{section:'Actual payment',required:true}),
+      number('amount','Actual amount paid',{section:'Actual payment',required:true,min:0,exclusiveMin:true,step:0.01}),
+      textarea('notes','Notes',{section:'Additional context'})
+    ]
+  },
+  prepayment:{
+    key:'prepayment',title:'Prepayments',createLabel:'Prepayment',category:'finance',calculationRole:'authoritative-prepayment-record',
+    fields:[
+      select('loanId','Loan',[],{section:'Prepayment',required:true}),
+      date('paidOn','Prepayment date',{section:'Prepayment',required:true}),
+      number('amount','Actual prepayment amount',{section:'Prepayment',required:true,min:0,exclusiveMin:true,step:0.01}),
+      textarea('reason','Reason',{section:'Prepayment'}),
+      textarea('notes','Notes',{section:'Additional context'})
+    ]
+  },
+  settlement:{
+    key:'settlement',title:'Payments',createLabel:'Payment',category:'finance',calculationRole:'authoritative-settlement-record',
+    fields:[
+      select('settlementType','Settlement type',['Payment'],{section:'Payment details',required:true,defaultValue:'Payment'}),
+      select('sourceType','Paying for',['Maintenance','Compliance'],{section:'Payment details',required:true}),
+      select('sourceId','Source record',[],{section:'Payment details',required:true}),
+      date('settledOn','Payment date',{section:'Payment details',required:true}),
+      number('amount','Amount paid',{section:'Payment details',required:true,min:0,exclusiveMin:true,step:0.01}),
+      select('paymentMethod','Payment method',['Cash','Bank transfer','UPI','Card','Cheque','Other'],{section:'Payment reference',defaultValue:'Cash'}),
+      text('referenceNumber','Payment reference',{section:'Payment reference'}),
+      textarea('notes','Notes',{section:'Additional context'})
+    ]
+  },
   driverTarget:{
     key:'driverTarget',title:'Driver Monthly Target',createLabel:'Driver Monthly Target',category:'finance',
     fields:[
