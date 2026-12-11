@@ -6,6 +6,7 @@ import './loan-management.css'
 const props = defineProps({ loans: { type: Array, default: () => [] }, busy: { type: Boolean, default: false } })
 const emit = defineEmits(['create', 'edit', 'refresh'])
 const selectedId = ref(''), transactions = ref([]), loading = ref(false), message = ref(''), error = ref('')
+const editingTransaction = ref(null), editPaymentDate = ref(''), editPaymentAmount = ref('')
 const paymentDate = ref(new Date().toISOString().slice(0,10)), paymentAmount = ref(''), paymentInstallment = ref('')
 const prepaymentDate = ref(new Date().toISOString().slice(0,10)), prepaymentAmount = ref(''), preview = ref(null), confirmOpen = ref(false)
 const money = value => '₹' + Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -34,6 +35,30 @@ watch([nextInstallment, roundedEmi], ([row, amount]) => {
   paymentInstallment.value = row ? String(row.installment) : ''
   paymentAmount.value = amount === null ? '' : String(amount)
 }, { immediate: true })
+function beginTransactionCorrection(item) {
+  editingTransaction.value = item
+  editPaymentDate.value = item.paymentDate || ''
+  editPaymentAmount.value = String(item.amount ?? '')
+  error.value = ''
+  message.value = ''
+}
+function cancelTransactionCorrection() {
+  editingTransaction.value = null
+  editPaymentDate.value = ''
+  editPaymentAmount.value = ''
+}
+async function saveTransactionCorrection() {
+  if (!selectedLoan.value || !editingTransaction.value || loading.value) return
+  loading.value = true; error.value = ''; message.value = ''
+  try {
+    await LoanRepaymentRepository.update(selectedLoan.value, editingTransaction.value.id, { paymentDate: editPaymentDate.value, amount: Number(editPaymentAmount.value) })
+    message.value = 'Loan payment corrected.'
+    cancelTransactionCorrection()
+    transactions.value = await LoanRepaymentRepository.list(selectedId.value)
+    emit('refresh')
+  } catch (cause) { error.value = cause.message || 'Loan payment correction could not be saved.' }
+  finally { loading.value = false }
+}
 function previewPrepayment() {
   error.value = ''; message.value = ''; preview.value = null
   try {
@@ -107,6 +132,12 @@ async function recordEmi() {
     <section class="loan-panel">
       <header><div><span class="loan-kicker">HISTORY</span><h2>Payment records</h2><p>Confirmed EMI and prepayment entries for this loan.</p></div></header>
       <div v-if="loading" class="loan-empty">Loading payment history…</div><div v-else-if="transactions.length" class="loan-history"><article v-for="item in transactions" :key="item.id"><div><strong>{{ item.type === 'PREPAYMENT' ? 'Prepayment' : 'EMI payment · #' + item.installment }}</strong><small>Paid {{ item.paymentDate }}<template v-if="item.dueDate"> · Due {{ item.dueDate }}</template></small></div><strong>{{ money(item.amount) }}</strong></article></div><div v-else class="loan-empty">No payments recorded yet.</div>
+      <form v-if="editingTransaction" class="loan-payment-correction" @submit.prevent="saveTransactionCorrection">
+        <h3>Correct payment details</h3>
+        <label class="loan-field"><span>Payment date</span><input v-model="editPaymentDate" type="date" required></label>
+        <label class="loan-field"><span>Amount paid (₹)</span><input v-model="editPaymentAmount" type="number" min="0.01" step="0.01" required></label>
+        <div class="loan-confirm-actions"><button class="loan-secondary" type="button" :disabled="loading" @click="cancelTransactionCorrection">Cancel correction</button><button class="loan-primary" type="submit" :disabled="loading">Save correction</button></div>
+      </form>
     </section>
   </template>
   <p v-if="error" class="loan-alert is-error" role="alert">{{ error }}</p><p v-if="message" class="loan-alert is-success" role="status">{{ message }}</p>
