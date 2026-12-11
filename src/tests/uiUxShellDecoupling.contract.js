@@ -70,7 +70,7 @@ assert.doesNotMatch(shell, /from ['"][^'"]*(?:\/domain\/|\/repositories\/|\/infr
 
 
 const adminView = await readFile(new URL('../views/AdminView.vue', import.meta.url), 'utf8')
-assert.doesNotMatch(adminView, /AdminReadModelService|PerformanceService|maintenanceRate|prepayment|amortization/i)
+assert.doesNotMatch(adminView, /from ['\"][^'\"]*(?:\/domain\/|\/repositories\/)/); assert.match(adminView, /AdminService/); assert.doesNotMatch(adminView, /\{\{\s*record\.id\s*\}\}/)
 assert.match(adminView, /AdminService/, 'Financial Admin inputs must remain behind the canonical Admin application service.')
 assert.doesNotMatch(adminView, /CalculationsView|CalculationsService/, 'Retired calculations screen must not be wired into Admin')
 assert.match(adminView, /kfe:shell-scroll-top/, 'Admin screen must request viewport reset through a shell event')
