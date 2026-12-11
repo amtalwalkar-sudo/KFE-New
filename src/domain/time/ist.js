@@ -54,6 +54,20 @@ export const istDateKey = value => {
   return p ? `${String(p.year).padStart(4, '0')}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}` : null
 }
 
+/** Operational date rolls over at 04:00 IST. Earlier events belong to the prior day. */
+export const istOperationalDateKey = value => {
+  const parts = istDateTimeParts(value)
+  if (!parts) return null
+  let { year, month, day } = parts
+  if (parts.hour < 4) {
+    const previous = new Date(Date.UTC(year, month - 1, day) - DAY_MS)
+    year = previous.getUTCFullYear()
+    month = previous.getUTCMonth() + 1
+    day = previous.getUTCDate()
+  }
+  return String(year).padStart(4, '0') + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0')
+}
+
 export const istMonthKey = value => {
   const p = istParts(value)
   return p ? `${String(p.year).padStart(4, '0')}-${String(p.month).padStart(2, '0')}` : null
