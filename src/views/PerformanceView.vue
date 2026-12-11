@@ -41,6 +41,16 @@ const calculationStatus = result => result?.status === 'AUTHORITATIVE'
   : result?.status === 'INDICATIVE'
     ? 'Some required information is incomplete'
     : 'Unavailable until required information is complete'
+const breakevenMessage = (result, kind) => {
+  if (result?.status === 'AUTHORITATIVE') return 'Complete for the selected month.'
+  if (result?.reason === 'NO_BREAK_EVEN_COMPONENTS_ENTERED') return 'Add the required cost and vehicle inputs in Admin.'
+  if (result?.reason === 'PARTIAL_BREAK_EVEN_COMPONENTS') return 'Some required cost, fuel or vehicle records are missing.'
+  if (result?.reason === 'PROVISIONAL_RECOVERY_EVIDENCE') return 'Business start date or opening odometer information is incomplete.'
+  if (result?.reason === 'PROVISIONAL_FUEL_OR_KM_EVIDENCE') return 'Complete valid full-tank fuel and vehicle-kilometre records.'
+  if (kind === 'fullCost' && result?.reason === 'INCOMPLETE_TRAFFIC_CHALLAN_INPUT') return 'A traffic challan needs a valid date and amount.'
+  if (kind === 'fullCost' && result?.reason) return 'Traffic challan records could not be confirmed. Full-Cost Breakeven is unavailable.'
+  return 'Required finance records could not be confirmed. Review the relevant Admin entries.'
+}
 const driverTargetMessage = target => {
   const messages = {
     FULL_COST_BREAKEVEN_NOT_AUTHORITATIVE: 'Full-Cost Breakeven is not complete yet.',
@@ -141,12 +151,14 @@ onUnmounted(() => {
           <strong>{{ money(overview.operatingBreakeven?.amount) }}</strong>
           <small>Excludes traffic challans</small>
           <small>{{ calculationStatus(overview.operatingBreakeven) }}</small>
+          <small>{{ breakevenMessage(overview.operatingBreakeven, 'operating') }}</small>
         </article>
         <article class="performance-metric">
           <span>Full-Cost Breakeven</span>
           <strong>{{ money(overview.fullCostBreakeven?.amount) }}</strong>
           <small>Includes traffic challans</small>
           <small>{{ calculationStatus(overview.fullCostBreakeven) }}</small>
+          <small>{{ breakevenMessage(overview.fullCostBreakeven, 'fullCost') }}</small>
         </article>
         <article class="performance-metric performance-metric-highlight">
           <span>Driver Monthly Target</span>
