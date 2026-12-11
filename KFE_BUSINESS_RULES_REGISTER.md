@@ -87,7 +87,7 @@ These are two separate outputs with separately named totals, explanations and ac
 - The two outputs must not be collapsed into one ambiguous legacy “breakeven” total. Every presentation surface must identify which result it displays.
 - Each source read has an explicit owner and failure state. A failure reason must be carried to the component that depends on that read. Shared prerequisites remain shared and must not be duplicated or silently replaced with estimates.
 - Missing, incomplete, stale, unsupported or failed source data must produce an explicit unavailable/incomplete state, not a fabricated or inferred total.
-- The detailed calculation dependency register and tests must enumerate the exact source categories, units, periods, effective-date behavior, allocation rules, rounding and exclusions before implementation is considered accepted.
+- The detailed arithmetic, source dependencies, units, periods, effective-date behavior, allocation rules, rounding and exclusions are governed by `docs/KFE-CALCULATION-SPECIFICATION.md` and mapped in `docs/CALCULATION-AUTHORITY-MATRIX.md`. Tests must prove those exact contracts before implementation is accepted.
 
 ### 6.3 Driver Target
 
