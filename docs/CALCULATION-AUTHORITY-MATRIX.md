@@ -13,7 +13,7 @@
 | Operating Breakeven | Approved operating costs; excludes traffic challans | Domain calculation | ₹ / approved monthly basis | Component-specific incomplete/unavailable |
 | Full-Cost Breakeven | Approved operating + non-operating full-cost sources, including traffic challans | Domain calculation | ₹ / approved monthly basis | Each source read retains its own reason; no partial total marked complete |
 | Traffic challans | Authoritative challan records | Full-Cost dependency only | ₹ / effective date and reporting month | Never included in Operating Breakeven |
-| Financing/EMI obligation | Canonical loan terms/schedule and approved finance facts | Loan domain + application adapter | ₹ / obligation period | Incomplete loan facts make dependent Full-Cost component incomplete |
+| Financing/EMI obligation | Canonical loan terms plus confirmed `loan_transactions` (`EMI_PAYMENT` / `PREPAYMENT`) | Loan domain + finance application adapter | ₹ / obligation period and actual paid date | Incomplete loan facts or transaction-source failure make the dependent Full-Cost component incomplete |
 | Compliance/renewal obligation | Compliance record validity and cost | Domain calculation | ₹ / validity overlap | Invalid/missing validity or cost is unavailable, not zero |
 | Driver Target | Full-Cost Breakeven + fixed monthly surplus | Driver Target domain | ₹ / month | Requires complete Full-Cost and active-day evidence |
 | Active days | Work/Shift plus assigned completed rides | Operational-date/domain service | count / 04:00 IST day | Missing evidence and zero active days are explicit states |
