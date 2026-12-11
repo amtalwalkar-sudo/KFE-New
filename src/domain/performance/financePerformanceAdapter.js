@@ -6,6 +6,7 @@ import { deriveLoanPosition, calculatePreBusinessLoanRecovery, calculatePreBusin
 import { calculateHistoricalMaintenanceRecovery, calculateHistoricalMaintenanceRecoveryForRange } from './performanceEngineV2.js'
 import { istMonthRange, istDateKey, istMonthKey } from '../time/ist.js'
 import { getApplicableDriverTarget, deriveActiveDayEvidence, deriveAuthoritativeDriverTarget } from './driverTarget.js'
+import { deriveBreakevenOutputs } from './breakevenOutputs.js'
 import { calculationEvidence } from './calculationAuthority.js'
 
 const live = records => (records || []).filter(record => !record?.deletedAt && record?.deleted !== true)
@@ -140,15 +141,6 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   const operatingFailureReason = operatingFailureStore ? readFailureReason(operatingFailureStore) : breakEven.reason || null
   const operatingAvailable = breakEven.available && !operatingFailureStore
   const operatingAmount = operatingAvailable ? breakEven.monthlyBreakEvenRevenue : Number.isFinite(breakEven.indicativeMonthlyBreakEvenRevenue) ? breakEven.indicativeMonthlyBreakEvenRevenue : null
-  const operatingBreakeven = {
-    available: operatingAvailable,
-    status: operatingAvailable ? CALCULATION_STATUS.AUTHORITATIVE : operatingFailureStore ? CALCULATION_STATUS.UNAVAILABLE : breakEven.status,
-    amount: operatingAvailable ? breakEven.monthlyBreakEvenRevenue : null,
-    indicativeAmount: !operatingAvailable && !operatingFailureStore && breakEven.status === CALCULATION_STATUS.INDICATIVE ? breakEven.indicativeMonthlyBreakEvenRevenue : null,
-    reason: operatingFailureReason,
-    evidence: breakEven.evidence || null,
-    trace: breakEven.trace || null,
-  }
   const challanReadFailed = readFailed('traffic_challans')
   const monthFromKey = istDateKey(breakEvenMonthRange?.from)
   const monthToKey = istDateKey(breakEvenMonthRange?.to)
@@ -158,16 +150,15 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   })
   const invalidChallan = relevantChallans.some(row => !Number.isFinite(Number(row.amount)) || Number(row.amount) <= 0)
   const trafficChallanAmount = relevantChallans.reduce((sum, row) => sum + money(row.amount), 0)
-  const fullCostAmount = operatingAvailable && !challanReadFailed && !invalidChallan ? breakEven.monthlyBreakEvenRevenue + trafficChallanAmount : null
-  const fullCostBreakeven = {
-    available: fullCostAmount != null,
-    status: fullCostAmount != null ? CALCULATION_STATUS.AUTHORITATIVE : challanReadFailed || breakEven.status === CALCULATION_STATUS.UNAVAILABLE ? CALCULATION_STATUS.UNAVAILABLE : CALCULATION_STATUS.INDICATIVE,
-    amount: fullCostAmount,
-    indicativeAmount: fullCostAmount == null && operatingAmount != null && !challanReadFailed ? operatingAmount + trafficChallanAmount : null,
-    reason: challanReadFailed ? readFailureReason('traffic_challans') : invalidChallan ? 'INCOMPLETE_TRAFFIC_CHALLAN_INPUT' : operatingFailureReason,
-    components: { operatingBreakeven: operatingAmount, trafficChallans: challanReadFailed ? null : trafficChallanAmount },
-    evidence: calculationEvidence({ status: fullCostAmount != null ? CALCULATION_STATUS.AUTHORITATIVE : CALCULATION_STATUS.UNAVAILABLE, reason: challanReadFailed ? readFailureReason('traffic_challans') : invalidChallan ? 'INCOMPLETE_TRAFFIC_CHALLAN_INPUT' : operatingFailureReason, dependencies: { operatingBreakeven: operatingBreakeven.status, trafficChallans: !challanReadFailed && !invalidChallan } }),
-  }
+  const { operatingBreakeven, fullCostBreakeven } = deriveBreakevenOutputs({
+    operatingResult: breakEven,
+    operatingAvailable,
+    operatingFailureReason,
+    trafficChallanAmount,
+    trafficChallanReadFailed: challanReadFailed,
+    trafficChallanReadReason: readFailureReason('traffic_challans'),
+    invalidChallan,
+  })
   const targetReadFailed = readFailed('driver_targets')
   const monthKey = istMonthKey(breakEvenMonthRange?.to)
   const targetRecord = targetReadFailed ? null : getApplicableDriverTarget(snapshot?.driverTargets || [], breakEvenMonthRange?.to)
