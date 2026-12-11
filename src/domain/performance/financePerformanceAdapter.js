@@ -64,7 +64,7 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   const sourceEvidence = snapshot?.readEvidence || {}
   const readFailed = store => sourceEvidence?.[store]?.status === 'UNAVAILABLE'
   const readFailureReason = store => sourceEvidence?.[store]?.reason || (store ? 'SOURCE_READ_FAILED' : 'SOURCE_UNAVAILABLE')
-  const loanStoreReadFailed = readFailed('loans')
+  const loanStoreReadFailed = readFailed('loans') || readFailed('loan_transactions')
   const loanRecords = live(snapshot?.loans)
   const paymentRecords = live(snapshot?.loanPayments)
   const prepaymentRecords = live(snapshot?.prepayments)
@@ -137,7 +137,7 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
     : calculateHistoricalMaintenanceRecoveryForRange({ vehicles: snapshot?.vehicles || [], businessStartDate: businessStart, range: breakEvenMonthRange })
   const breakEven = deriveAuthoritativeBreakEven({ breakEvenInputs: snapshot?.breakEvenInputs || [], range: breakEvenMonthRange, loanScheduledObligation: monthScheduledEmi, loanInputAvailable: !!activeLoan && !hasIncompleteActiveLoan && Number.isFinite(Number(monthScheduledEmi)), loanNotApplicable: candidateLoans.length === 0 && !loanSourceFailed, preBusinessRecovery: monthPreBusinessRecovery, historicalMaintenanceRecovery: monthHistoricalMaintenanceRecovery, renewalProvision: readFailed('compliance_records') ? NaN : monthlyBase.renewalProvision, complianceInputAvailable: !readFailed('compliance_records') && live(snapshot?.compliance).length > 0, fuelCostPerKm: monthlyEvidenceBase.breakEvenInputs?.fuelCostPerKm ?? monthlyEvidenceBase.fuelCostPerKm, fuelCostPerKmStatus: readFailed('fuel_logs') ? CALCULATION_STATUS.UNAVAILABLE : monthlyEvidenceBase.breakEvenInputs?.fuelEvidence?.status || CALCULATION_STATUS.UNAVAILABLE, vehicleKm: normalizedMonthlyKm, vehicleKmSource: normalizedMonthlyKmSource })
   // Never surface a partial total as the driver's break-even when loan evidence is incomplete.
-  const operatingFailureStore = ['break_even_inputs','fuel_logs','shifts','loans','loan_payments','prepayments','vehicles','settings','compliance_records'].find(store => readFailed(store) && !(store === 'loan_payments' || store === 'prepayments') || ((store === 'loan_payments' || store === 'prepayments') && loanSourceFailed))
+  const operatingFailureStore = ['break_even_inputs','fuel_logs','shifts','loans','loan_transactions','loan_payments','prepayments','vehicles','settings','compliance_records'].find(store => readFailed(store) && !(store === 'loan_transactions' || store === 'loan_payments' || store === 'prepayments') || ((store === 'loan_payments' || store === 'prepayments') && loanSourceFailed))
   const operatingFailureReason = operatingFailureStore ? readFailureReason(operatingFailureStore) : null
   const operatingAvailable = breakEven.available && !operatingFailureStore
   const operatingAmount = operatingAvailable ? breakEven.monthlyBreakEvenRevenue : Number.isFinite(breakEven.indicativeMonthlyBreakEvenRevenue) ? breakEven.indicativeMonthlyBreakEvenRevenue : null
