@@ -1,26 +1,24 @@
 # Admin Extensibility and Stability Contract
 
 **Status:** Supporting architecture contract — subordinate to `KFE_BUSINESS_RULES_REGISTER.md` and `docs/KFE-ARCHITECTURE-CONTRACT.md`.
-**Scope:** Current Admin navigation, source forms, saved records, and settings/recovery integration.
+**Scope:** Current Admin navigation, approved financial source forms, canonical Loan payment workspace, saved records and settings/recovery integration.
 
-This document governs how the current basic Admin surface is maintained without introducing a second business, calculation, persistence, or navigation authority. It does not authorize new Admin features.
+This document governs how the current Admin source-entry surface is maintained without introducing a second business, calculation, persistence or navigation authority. The approved Phase 3 financial inputs and corrections are in scope; this document does not authorize unrelated Admin features.
 
 ## 1. Current Admin boundary
 
 The current Admin surface consists of:
-- Business Setup;
-- Vehicle;
-- Driver;
-- Compliance;
-- Maintenance;
-- Loan source details;
-- Settings for backup/restore, application appearance, and data reset.
+- Business Setup, Vehicle, Driver, Compliance and Maintenance source forms;
+- Loan terms plus the canonical Loan workspace for EMI payments, prepayments and audited corrections;
+- Maintenance/Compliance settlement records;
+- Driver Monthly Target, Breakeven Planning inputs and Traffic Challan source forms;
+- Settings for backup/restore, application appearance and data reset.
 
-The visible navigation grouping is Business Setup (Business Setup, Vehicle, Driver), Vehicle Records (Compliance, Maintenance), Finance (Loan), and Settings (Backup & Restore, Application Settings, Data Reset).
+The visible navigation grouping is Business Setup (Business Setup, Vehicle, Driver), Vehicle Records (Compliance, Maintenance), Finance (Loan, Maintenance/Compliance Payment, Driver Monthly Target, Breakeven Planning, Traffic Challan), and Settings (Backup & Restore, Application Settings, Data Reset).
 
-Forms store source facts. A loan record may show one derived monthly EMI estimate from principal, tenure and annual interest rate; the estimate is calculated by the pure domain function and is not persisted. No amortization, repayment schedule/history, remaining-balance tracking, payment allocation, prepayment or loan-payment workflow is active. Compliance and Maintenance store their recorded source facts only; no provisions, settlements or projected costs are calculated. There is no Ledger, target, break-even, diagnostics/calculations or financial dashboard workflow.
+Forms collect source facts and explicit business/effective dates. The Loan domain derives repayment schedules and remaining balance from saved terms and canonical loan_transactions; EMI payments and prepayments are not duplicated in separate Admin forms or stores. Maintenance/Compliance history remains independently readable; settlement facts and maintenance provisions are distinct. Driver Target is a fixed monthly surplus above actual complete Full-Cost Breakeven; active days affect classification/averages but do not prorate the target. Breakeven inputs and challans are source facts; formulas remain in the domain/application read model. No standalone accounting ledger or unrelated financial dashboard is introduced.
 
-Historical records for retired workflows may remain in compatibility/recovery data where required to preserve backups. Their presence does not reactivate the former UI or calculation.
+Historical compatibility records remain recoverable where required; they are not discarded merely because an older simplified-scope migration retired their UI.
 
 ## 2. Authority order
 
@@ -79,4 +77,4 @@ Changes must verify the affected form, canonical save path, relationship integri
 
 ## Success criterion
 
-The current Admin remains a straightforward set of source forms and essential settings. Its presentation can evolve without duplicating business rules, calculations, persistence, or recovery ownership. Retired financial and planning workflows remain retired.
+The current Admin remains a straightforward set of source forms and essential settings. Its presentation can evolve without duplicating business rules, calculations, persistence or recovery ownership. Approved financial inputs use the same canonical form/repository boundaries; unrelated financial products remain out of scope.
