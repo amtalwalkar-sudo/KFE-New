@@ -152,6 +152,8 @@ try{
   })
   assert(challanEvidence.id&&challanEvidence.amount===650&&challanEvidence.effectiveDate==='2026-12-08','Corrected challan values and effective date must be persisted: '+JSON.stringify(challanEvidence))
   assert(challanEvidence.hasCorrectionAudit,'Challan correction must retain its audit history.')
+  const adminFinancialText = await page.locator('.admin-page').innerText()
+  assert(!/driver_targets|break_even_inputs|traffic_challans|loan_transactions|[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(adminFinancialText),'Driver-facing Admin must not expose internal stores or record IDs.')
   await openAdminItem('Loan')
   await page.getByRole('button',{name:/Add loan/}).click()
   await page.locator('form.admin-source-form').waitFor({state:'visible'})
