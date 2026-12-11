@@ -24,7 +24,7 @@ const nextInstallment = computed(() => schedule.value.find(row => !paidInstallme
 const scheduleRows = computed(() => schedule.value.map(row => ({ ...row, paid: paidInstallments.value.has(row.installment) })))
 watch(() => props.loans, list => { if (!list.some(item => item.id === selectedId.value)) selectedId.value = list[0]?.id || '' }, { immediate: true, deep: true })
 watch(selectedId, async id => {
-  transactions.value = []; preview.value = null; confirmOpen.value = false
+  transactions.value = []; preview.value = null; confirmOpen.value = false; cancelTransactionCorrection()
   if (!id) return
   loading.value = true; error.value = ''
   try { transactions.value = await LoanRepaymentRepository.list(id) }
@@ -95,7 +95,7 @@ async function recordEmi() {
     <label class="loan-field"><span>Select loan</span><select v-model="selectedId"><option v-for="loan in loans" :key="loan.id" :value="loan.id">{{ loan.values?.lender || 'Loan' }} · {{ loan.values?.accountReference || loan.id.slice(0,8) }}</option></select></label>
     <div class="loan-picker-actions"><button class="loan-secondary" type="button" :disabled="busy" @click="emit('create')">＋ Add loan</button><button class="loan-secondary" type="button" :disabled="!selectedLoan || busy" @click="emit('edit', selectedLoan)">Edit loan details</button></div>
   </div>
-  <div v-if="!loans.length" class="loan-empty">Create a loan to start tracking its EMI schedule and repayments.</div>
+  <div v-if="!loans.length" class="loan-empty"><p>Create a loan to start tracking its EMI schedule and repayments.</p><button class="loan-primary" type="button" :disabled="busy" @click="emit('create')">＋ Add loan</button></div>
   <template v-else-if="selectedLoan">
     <div class="loan-metrics">
       <div><span>Calculated EMI</span><strong>{{ money(emi) }}</strong></div><div><span>Rounded payment</span><strong>{{ money(roundedEmi) }}</strong></div><div><span>Outstanding principal*</span><strong>{{ money(outstanding) }}</strong></div><div><span>Next EMI due</span><strong>{{ nextInstallment?.dueDate || 'Completed' }}</strong></div>
