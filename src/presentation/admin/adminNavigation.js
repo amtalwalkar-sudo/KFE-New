@@ -2,8 +2,8 @@
  * The approved Admin navigation inventory.
  *
  * Keep presentation labels and placement here; feature workflows remain owned
- * by AdminView/application services. Hidden finance workflows are deliberately
- * not top-level navigation entries.
+ * by AdminView/application services. Approved financial source forms are visible
+ * as human-readable Finance destinations.
  */
 export const ADMIN_NAVIGATION_CATEGORIES = Object.freeze([
   'Business Setup',
