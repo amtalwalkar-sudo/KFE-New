@@ -23,6 +23,9 @@ assert.deepEqual(ADMIN_NAVIGATION_ITEMS.map(({ key, category, title }) => ({ key
   { key: 'compliance', category: 'Vehicle Records', title: 'Compliance' },
   { key: 'maintenance', category: 'Vehicle Records', title: 'Maintenance' },
   { key: 'loan', category: 'Finance', title: 'Loan' },
+  { key: 'loanPayment', category: 'Finance', title: 'Loan Payment' },
+  { key: 'prepayment', category: 'Finance', title: 'Loan Prepayment' },
+  { key: 'settlement', category: 'Finance', title: 'Maintenance / Compliance Payment' },
   { key: 'driverTarget', category: 'Finance', title: 'Driver Monthly Target' },
   { key: 'breakEvenInputs', category: 'Finance', title: 'Breakeven Planning' },
   { key: 'trafficChallan', category: 'Finance', title: 'Traffic Challan' },
@@ -30,8 +33,8 @@ assert.deepEqual(ADMIN_NAVIGATION_ITEMS.map(({ key, category, title }) => ({ key
   { key: 'settingsApplication', category: 'Settings', title: 'Application Settings' },
   { key: 'settingsReset', category: 'Settings', title: 'Data Reset' },
 ])
-assert.equal(ADMIN_NAVIGATION_ITEMS.length, 12)
-assert.equal(new Set(ADMIN_NAVIGATION_ITEMS.map(item => item.key)).size, 12)
+assert.equal(ADMIN_NAVIGATION_ITEMS.length, 15)
+assert.equal(new Set(ADMIN_NAVIGATION_ITEMS.map(item => item.key)).size, 15)
 assert.equal(ADMIN_NAVIGATION_ITEMS.some(item => /ledger|prepayment/i.test(item.title)), false)
 assert.deepEqual(ADMIN_SETTINGS_MENU.map(item => item.key), ['backup', 'application', 'reset'])
 assert.deepEqual(
@@ -46,10 +49,10 @@ const groups = groupAdminNavigationItems()
 assert.deepEqual(groups.map(group => [group.category, group.items.map(item => item.key)]), [
   ['Business Setup', ['businessSetup', 'vehicle', 'driver']],
   ['Vehicle Records', ['compliance', 'maintenance']],
-  ['Finance', ['loan', 'driverTarget', 'breakEvenInputs', 'trafficChallan']],
+  ['Finance', ['loan', 'loanPayment', 'prepayment', 'settlement', 'driverTarget', 'breakEvenInputs', 'trafficChallan']],
   ['Settings', ['settingsBackup', 'settingsApplication', 'settingsReset']],
 ])
-assert.equal(groups.reduce((count, group) => count + group.items.length, 0), 12)
+assert.equal(groups.reduce((count, group) => count + group.items.length, 0), 15)
 
 const adminView = await readFile(new URL('../views/AdminView.vue', import.meta.url), 'utf8')
 const adminLayoutCss = await readFile(new URL('../components/admin/admin-redesign.css', import.meta.url), 'utf8')
