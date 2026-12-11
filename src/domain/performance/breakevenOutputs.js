@@ -3,7 +3,7 @@ import { CALCULATION_STATUS, calculationEvidence } from './calculationAuthority.
 export function deriveBreakevenOutputs({
   operatingResult = {},
   operatingAvailable = !!operatingResult.available,
-  operatingFailureReason = operatingResult.reason || null,
+  operatingFailureReason = null,
   trafficChallanAmount = 0,
   trafficChallanReadFailed = false,
   trafficChallanReadReason = 'TRAFFIC_CHALLAN_SOURCE_READ_FAILED',
