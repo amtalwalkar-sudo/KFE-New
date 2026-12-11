@@ -79,25 +79,6 @@ export const ADMIN_FORM_DEFINITIONS={
       textarea('notes','Notes',{section:'Additional context'})
     ]
   },
-  loanPayment:{
-    key:'loanPayment',title:'Loan Payments',createLabel:'Loan Payment',category:'finance',calculationRole:'authoritative-payment-record',
-    fields:[
-      select('loanId','Loan',[],{section:'Actual payment',required:true}),
-      date('paidOn','Actual payment date',{section:'Actual payment',required:true}),
-      number('amount','Actual amount paid',{section:'Actual payment',required:true,min:0,exclusiveMin:true,step:0.01}),
-      textarea('notes','Notes',{section:'Additional context'})
-    ]
-  },
-  prepayment:{
-    key:'prepayment',title:'Prepayments',createLabel:'Prepayment',category:'finance',calculationRole:'authoritative-prepayment-record',
-    fields:[
-      select('loanId','Loan',[],{section:'Prepayment',required:true}),
-      date('paidOn','Prepayment date',{section:'Prepayment',required:true}),
-      number('amount','Actual prepayment amount',{section:'Prepayment',required:true,min:0,exclusiveMin:true,step:0.01}),
-      textarea('reason','Reason',{section:'Prepayment'}),
-      textarea('notes','Notes',{section:'Additional context'})
-    ]
-  },
   settlement:{
     key:'settlement',title:'Payments',createLabel:'Payment',category:'finance',calculationRole:'authoritative-settlement-record',
     fields:[
