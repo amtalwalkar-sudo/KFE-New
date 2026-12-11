@@ -110,7 +110,7 @@ export const normalizeCalculationSnapshot = snapshot => ({
   driverCollectedData: snapshot?.driverCollectedData || [],
   loans: (snapshot?.loans?.length ? snapshot.loans : snapshot?.loan ? [snapshot.loan] : []).map(normalizeLoan).filter(Boolean),
   loanPayments: [
-    ...(snapshot?.loanPayments || []).map(normalizeLoanPayment).filter(Boolean),
+    ...(snapshot?.loanPayments || []).map(normalizeLoanTransaction).filter(Boolean),
     ...(snapshot?.loanTransactions || []).filter(row => row?.type === 'EMI_PAYMENT').map(normalizeLoanTransaction).filter(Boolean),
   ].filter((row, index, rows) => rows.findIndex(item => item.id === row.id) === index),
   prepayments: [
