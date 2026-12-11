@@ -159,6 +159,8 @@ Rules:
 - Invalid coordinates or supplied accuracy worse than 75 metres remain `Location unavailable`. Timeline never checks connectivity just to decide what to display.
 - A cancellation snapshot is not a drop-off location.
 
+Timeline rule: Do not calculate ride-distance metrics because ride distance is not an authoritative recorded input. Timeline remains read-only and must not invent or backfill business facts.
+
 ### BR-06 — Operating expenses
 - CNG/fuel
 - Fuel quantity
