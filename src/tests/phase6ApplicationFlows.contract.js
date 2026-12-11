@@ -18,6 +18,7 @@ for (const path of [
   'src/application/work/workService.js',
   'src/application/timeline/activityTimelineReadService.js',
   'src/application/performance/phaseOnePerformanceService.js',
+  'src/application/performance/financePerformanceService.js',
   'src/application/admin/adminService.js',
   'src/repositories/shiftTripRepository.js',
   'src/repositories/fuelRepository.js',
@@ -30,6 +31,9 @@ for (const path of [
 assert.match(work, /WorkService/)
 assert.match(timeline, /ActivityTimelineReadService/)
 assert.match(performance, /PhaseOnePerformanceService/)
+assert.match(performance, /Operating Breakeven/)
+assert.match(performance, /Full-Cost Breakeven/)
+assert.match(performance, /Driver Monthly Target/)
 assert.match(admin, /AdminService/)
 assert.match(businessRules, /Operating Breakeven/)\nassert.match(businessRules, /Full-Cost Breakeven/)
 assert.match(businessRules, /PICKUP_START/)
