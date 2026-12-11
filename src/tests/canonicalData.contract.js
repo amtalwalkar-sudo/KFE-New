@@ -68,11 +68,14 @@ for (const retired of ['odoGaps','days','movement_artifacts','driver_collected_d
   assert.match(canonicalDatabase, new RegExp(`'${retired}'`), `${retired} must be explicitly listed as retired.`)
   assert.doesNotMatch(indexedDB, new RegExp(`createSimpleStore\\(db, '${retired}'`), `${retired} must not be recreated.`)
 }
+for (const active of ['driver_targets','break_even_inputs','loan_payments','prepayments','settlements','financial_period_snapshots','traffic_challans']) {
+  assert.ok(CANONICAL_BACKUP_STORES.includes(active), active + ' must be included in canonical backups.')
+}
 assert.equal(CANONICAL_BACKUP_STORES.includes('driver_collected_data'), false)
 assert.equal(BACKUP_FORMAT_VERSION, 8)
 assert.match(backupSource, /backup\.formatVersion < BACKUP_FORMAT_VERSION/)
 assert.match(backupSource, /new Set\(RETIRED_CANONICAL_STORES\)/)
-assert.match(dataContract, /forward financial migration/)
+assert.match(dataContract, /forward schema migration/)
 assert.match(dataContract, /Hard deletion of canonical business records requires an explicit data-destruction action/)
 assert.doesNotMatch(dataContract, /deriveAuthoritativeBreakEven|Driver Target domain owns|monthly break-even result/)
 
