@@ -128,13 +128,14 @@ ACTIVE / SOFT-DELETED
 ```
 
 - Vehicle, Driver, Compliance, Maintenance, and Loan source records use the existing governed Admin lifecycle.
-- Retired day, odometer-gap, movement-artifact, payment, prepayment, settlement, target, break-even, and financial-period stores are removed from the canonical schema and are not included in new backups.
+- Earlier schema 18/19 migrations retired payment, prepayment, settlement, target, break-even and financial-period stores under the superseded simplified scope. The current approved contract reactivates the required financial source/history stores through a forward schema migration and includes them in new backups.
+- Day, odometer-gap, movement-artifact, generic admin-record, generic financial-input and driver-collected-data stores remain retired unless a separate approved rule defines a specific canonical use.
 - Shift, Trip, Fuel, and GPS event evidence remain retained as canonical business/operational history.
 - Hard deletion of canonical business records requires an explicit data-destruction action; removing an obsolete feature must not delete its saved records.
 
 ## 8. Relationships and mutation boundary
 
-Validate existing canonical relationships at the repository boundary, including Trip → Shift, Compliance/Maintenance → Vehicle, and Driver → Shift/Trip where recorded. Retired finance stores have no active relationship or persistence path.
+Validate canonical relationships at the repository boundary, including Trip → Shift, Compliance/Maintenance/Traffic Challan → Vehicle, Driver Target → Driver, Loan Payment/Prepayment → Loan, and Driver → Shift/Trip where recorded. The forward financial migration must preserve recoverable legacy records and their relationships; do not claim that a deleted local record can be reconstructed without a verified backup/source.
 
 Canonical persistence and read models must be accessed through the application/repository boundary. Presentation screens must not become a second persistence authority.
 
