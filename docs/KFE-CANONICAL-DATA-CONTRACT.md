@@ -156,7 +156,7 @@ Timeline is a read-only projection of saved ride and fuel records. It must not c
 
 ## 11. Authority boundary
 
-This document is the sole canonical data-model authority. Phase persistence/operational-record contracts, frozen requirements, audits, recovery gates, and implementation notes may explain or verify this model but may not redefine an entity, source-of-truth field, relationship, or data authority.
+This document is the sole canonical data-model authority. The business-rule register owns business meaning. `docs/KFE-CALCULATION-SPECIFICATION.md` owns arithmetic and source dependencies. Phase persistence/operational-record contracts, audits, recovery gates, and implementation notes may explain or verify this model but may not redefine an entity, source-of-truth field, relationship, or data authority.
 
 If a data rule is discovered in a supporting document, it must be migrated here (or to the business-rule/calculation authority when its responsibility is semantic/formula ownership) before the supporting document is treated as current.
 
