@@ -203,7 +203,7 @@ Android SQLite canonical records + durable native event journal
         ↓
 PWA event replay / acknowledgement → IndexedDB projection
 
-Timeline / basic Performance read the canonical PWA application model
+Timeline / Performance read the canonical PWA application model, including the approved financial source snapshot
 ```
 
 - Shift start/end are PWA-owned. PWA Work actions use WorkService; Android overlay ride actions use the native command adapter because the WebView may be unavailable. Both mutate the same canonical Shift/Trip model and must preserve the same lifecycle invariants; there is one record history, not two.
