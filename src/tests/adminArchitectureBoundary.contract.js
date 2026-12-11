@@ -12,11 +12,11 @@ const router = read('src/router/index.js')
 const architecture = read('docs/KFE-ARCHITECTURE-CONTRACT.md')
 const formStandard = read('docs/KFE-UNIVERSAL-FORM-STANDARD.md')
 
-assert.deepEqual(ADMIN_FORM_KEYS, ['businessSetup', 'vehicle', 'driver', 'compliance', 'maintenance', 'loan'])
+assert.deepEqual(ADMIN_FORM_KEYS, ['businessSetup', 'vehicle', 'driver', 'compliance', 'maintenance', 'loan', 'loanPayment', 'prepayment', 'settlement', 'driverTarget', 'breakEvenInputs', 'trafficChallan'])
 assert.ok(ADMIN_FORM_KEYS.every(key => ADMIN_FORM_DEFINITIONS[key]?.fields?.length))
 assert.equal(Object.hasOwn(ADMIN_FORM_DEFINITIONS.loan, 'calculationRole'), false)
 
-for (const retiredRule of ['driverTarget', 'breakEvenInputs', 'loanPayment', 'prepayment', 'settlement', "definition.key==='ride'", 'tripKm']) {
+for (const retiredRule of ["definition.key==='ride'", 'tripKm']) {
   assert.equal(rules.includes(retiredRule), false, `Admin validation must not retain retired rule: ${retiredRule}`)
 }
 
@@ -40,7 +40,8 @@ assert.match(view, /const generation = \+\+loadGeneration/)
 assert.match(view, /Promise\.all\(Object\.keys\(all\.value\)\.map/)
 assert.match(view, /if \(generation !== loadGeneration\) return/)
 assert.match(view, /Dark-only appearance/)
-assert.doesNotMatch(view, /AdminFinanceView|AdminBreakEven|FinanceLedgerPanel|LoanModuleView|loanReadModelService|loanEngine|amortization|prepayment/i)
+assert.doesNotMatch(view, /AdminFinanceView|AdminBreakEven|FinanceLedgerPanel|LoanModuleView|loanReadModelService|loanEngine/i)
+assert.match(view, /driverTarget|breakEvenInputs|loanPayment|prepayment|settlement/)
 
 assert.match(router, /name: 'Admin', component: AdminView/)
 assert.doesNotMatch(router, /LoanModuleView|FinancialModule|CalculationsView/)
