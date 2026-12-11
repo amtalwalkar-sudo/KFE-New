@@ -26,7 +26,7 @@ for (const active of ['financial_period_snapshots','settlements','loan_payments'
 const oldV5Stores = { ...oldV4Stores, locality_labels: [], shifts: [{ id: 'active-shift', status: 'COMPLETED' }], loan_payments: [{ id: 'retired-payment', amount: 999 }] }
 const oldV5 = { ...valid, formatVersion: 5, source: { ...valid.source, dbVersion: 17 }, stores: oldV5Stores }
 const migratedV5 = BackupService.validateBackup(oldV5)
-assert.equal(migratedV5.formatVersion, BACKUP_FORMAT_VERSION, 'format 5 migrates to current format 7')
+assert.equal(migratedV5.formatVersion, BACKUP_FORMAT_VERSION, 'format 5 migrates to current format 8')
 assert.deepEqual(migratedV5.stores.shifts, oldV5Stores.shifts, 'In-scope canonical records survive legacy backup migration.')
 assert.deepEqual(migratedV5.stores.loan_payments, oldV5Stores.loan_payments, 'Recoverable legacy finance source records must survive backup migration.')
 
