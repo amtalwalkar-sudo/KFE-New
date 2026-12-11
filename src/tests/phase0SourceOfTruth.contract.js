@@ -51,8 +51,9 @@ if (!failures.length) {
       /Phase 2 is \*\*UNLOCKED\*\* and active/i.test(status) ||
       /\|\s*2\s*—\s*Fix Business-Rule Defects\s*\|\s*\*\*ACTIVE\*\*/i.test(status)
     )
+  const phase3FinancialActive = /\|\s*3\s*—\s*Financial Implementation and Business Rules Re-Audit\s*\|\s*\*\*ACTIVE\s*—\s*NOT CLOSED\*\*/i.test(status)
   const laterPhaseActive = /\|\s*(?:[5-9]|1[0-3])\s*—\s*[^|]+\|\s*\*\*ACTIVE\*\*/i.test(status)
-  if (!phase0Open && !(phase0Closed && (phase1Active || phase2Active || laterPhaseActive))) {
+  if (!phase0Open && !(phase0Closed && (phase1Active || phase2Active || phase3FinancialActive || laterPhaseActive))) {
     failures.push('status does not show a valid post-Phase-0 active state')
   }
   requireMatch('KFE_BUSINESS_RULES_REGISTER.md', /AUTHORITATIVE — SOLE BUSINESS-RULE AUTHORITY/, 'business-rule register is not marked sole authority')
