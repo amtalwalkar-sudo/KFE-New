@@ -3,7 +3,7 @@
 **Status:** AUTHORITATIVE
 **Purpose:** Single human-readable authority for KFE ownership, boundaries, data authority, replaceability and implementation constraints.
 
-This document defines architecture and ownership boundaries. Product scope and business meaning, including the supported basic Performance calculations, belong to `KFE_BUSINESS_RULES_REGISTER.md`.
+This document defines architecture and ownership boundaries. Product scope and business meaning, including the approved financial Performance calculations, belong to `KFE_BUSINESS_RULES_REGISTER.md`; arithmetic and calculation dependencies belong to `docs/KFE-CALCULATION-SPECIFICATION.md`.
 
 ## 1. Governing architecture rule
 
@@ -263,7 +263,7 @@ IndexedDB canonical stores + mutation/audit records
 - AdminRepository must not import application form definitions or validation. It owns canonical transactions, relationship integrity, soft deletion, mutation records and audit history.
 - Parent/child relationship checks and record deletion must occur in the same repository transaction.
 - Admin forms store source facts. Loan records may display one read-only monthly EMI estimate derived by the domain calculation from principal, tenure and annual rate. EMI is not persisted. No amortization, repayment schedule/history, remaining-balance tracking, prepayment, payment allocation or loan ledger is active.
-- Backup/restore remains a separate persistence workflow and must preserve legacy stores without exposing retired workflows in Admin.
+- Backup/restore remains a separate persistence workflow and must preserve active financial source facts, effective dates, correction history and calculation snapshots where recoverable. Retired generic stores remain excluded; legacy financial payloads must not be discarded merely because a superseded migration marked them retired.
 
 ## 12. Replace-and-delete rule
 
