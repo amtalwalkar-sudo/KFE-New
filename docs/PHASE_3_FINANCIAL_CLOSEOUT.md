@@ -14,6 +14,11 @@ Required behavior:
 - Provide separately named Operating Breakeven and Full-Cost Breakeven outputs.
 - Operating Breakeven excludes traffic challans.
 - Full-Cost Breakeven includes the approved full-cost source categories, including traffic challans.
+- Preserve the approved cost basis: fixed EMI/compliance obligations where applicable, dynamic fuel and predictive maintenance per vehicle kilometre, plus qualifying pre-business recovery.
+- Vehicle KM is end odometer minus start odometer; business-trip KM alone is not the dynamic-cost basis.
+- Preserve the frozen historical maintenance allowance of ₹0.40/km, recovered over 12 date-to-date months from Business Start Date, and the predictive maintenance provision of ₹1.60/vehicle-km.
+- Qualifying pre-business loan burden follows its approved 12-month date-to-date recovery from Business Start Date. It must not be double-counted as actual cash payment or current operating expense.
+- Actual maintenance, provision, recovery and actual cash payments remain distinct. Toll/parking INCLUDED versus EXCLUDED treatment must follow BR-11 without double counting.
 - Remove ambiguity from legacy aggregate totals and every existing presentation surface. No generic or unexplained “breakeven” value may be used where the distinction matters.
 - Preserve exact source lineage, reporting period/effective date, completeness and as-of snapshot for each output.
 - Missing, incomplete or unsupported inputs must not be silently estimated.
@@ -60,6 +65,7 @@ Evidence:
 Required behavior:
 - Driver-facing UI contains relevant human-readable labels, dates, amounts, units and concise explanations only. No internal IDs, developer comments, debug text, table/store names or implementation labels.
 - Applicable manual source entries require an explicit business/effective date, distinct from created/updated timestamps.
+- Effective-date corrections must recalculate the correct historical/reporting period while retaining the original audit history.
 - Create and correction flows preserve entered values on validation or persistence failure and report success only after authoritative commit.
 - Correction preserves the source history/audit trail and updates dependent calculations using the corrected effective date.
 - Historical interval-to-daily-kilometre projection is validated and integrated into Full-Cost only through its approved source contract.
