@@ -12,7 +12,7 @@ const router = read('src/router/index.js')
 const architecture = read('docs/KFE-ARCHITECTURE-CONTRACT.md')
 const formStandard = read('docs/KFE-UNIVERSAL-FORM-STANDARD.md')
 
-assert.deepEqual(ADMIN_FORM_KEYS, ['businessSetup', 'vehicle', 'driver', 'compliance', 'maintenance', 'loan', 'loanPayment', 'prepayment', 'settlement', 'driverTarget', 'breakEvenInputs', 'trafficChallan'])
+assert.deepEqual(ADMIN_FORM_KEYS, ['businessSetup', 'vehicle', 'driver', 'compliance', 'maintenance', 'loan', 'settlement', 'driverTarget', 'breakEvenInputs', 'trafficChallan'])
 assert.ok(ADMIN_FORM_KEYS.every(key => ADMIN_FORM_DEFINITIONS[key]?.fields?.length))
 assert.equal(Object.hasOwn(ADMIN_FORM_DEFINITIONS.loan, 'calculationRole'), false)
 
