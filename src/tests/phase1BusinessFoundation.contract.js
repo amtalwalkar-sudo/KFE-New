@@ -13,6 +13,7 @@ const suites = [
   'work.contract.js',
   'timelineReadModel.contract.js',
   'performancePhaseOneOverview.contract.js',
+  'phase3FinancialCloseout.contract.js',
   'phase6ApplicationFlows.contract.js',
   'eventLocationCapture.contract.js',
   'nativeCanonicalPersistence.contract.js',

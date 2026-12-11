@@ -48,8 +48,172 @@ try{
  await page.reload({waitUntil:'domcontentloaded'}); await page.locator('#main-content').waitFor({state:'attached'});
  const canonicalFixture=await page.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const req=indexedDB.open('kanishka_kfe_canonical_db');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});const read=(store,id)=>new Promise((resolve,reject)=>{const req=db.transaction(store,'readonly').objectStore(store).get(id);req.onsuccess=()=>resolve(req.result??null);req.onerror=()=>reject(req.error)});const shift=await read('shifts','phase4-runtime-shift');const trip=await read('trips','phase4-runtime-trip');const pickupGps=await read('gps_snapshots','phase4-runtime-pickup-gps');const dropGps=await read('gps_snapshots','phase4-runtime-drop-gps');db.close();return {shift:shift&&{id:shift.id,status:shift.status,revenue:shift.revenue},trip:trip&&{id:trip.id,shiftId:trip.shiftId,status:trip.status,revenue:trip.revenue,hasLegacyLocation:!!(trip.tripStartLocation||trip.tripEndLocation)},pickupGps,dropGps}});
  assert(canonicalFixture.shift?.status==='COMPLETED'&&canonicalFixture.shift.revenue===1000,'Canonical completed shift did not persist through reload');assert(canonicalFixture.trip?.status==='COMPLETED'&&canonicalFixture.trip.shiftId===canonicalFixture.shift.id,'Canonical trip/shift relationship did not persist');assert(canonicalFixture.trip?.status==='COMPLETED'&&canonicalFixture.trip.shiftId===canonicalFixture.shift.id,'Canonical trip/shift relationship did not persist');assert(canonicalFixture.trip.revenue===1000&&!canonicalFixture.trip.hasLegacyLocation,'Canonical Trip facts must persist without legacy embedded GPS location fields');assert(canonicalFixture.pickupGps?.eventType==='PICKUP_START'&&canonicalFixture.dropGps?.eventType==='TRIP_END','Canonical GPS snapshots must persist in their own event store');
- await page.getByRole('link',{name:'Timeline',exact:true}).click();await page.locator('.activity-timeline-page').waitFor({state:'visible'});await page.getByText('19.07600, 72.87770',{exact:true}).waitFor({state:'visible',timeout:10000});await page.getByText('19.08000, 72.88000',{exact:true}).waitFor({state:'visible',timeout:10000});await page.getByText('Completed',{exact:true}).waitFor({state:'visible',timeout:10000});assert(await page.getByText('Location unavailable',{exact:true}).count()===0,'Timeline must show valid unresolved GPS coordinates honestly and must never invent locality names');assert(await page.getByText('Completed',{exact:true}).count()>=1,'Timeline did not include the canonical completed ride after reload');await page.getByRole('link',{name:'Performance',exact:true}).click();await page.locator('.performance-page').waitFor({state:'visible'});assert(await page.locator('.performance-page').count()===1,'Performance did not render after navigation');await page.waitForFunction(()=>{const root=document.querySelector('.performance-page');if(!root)return false;const metric=[...root.querySelectorAll('.performance-metric')].some(el=>el.textContent.includes('Fare income')&&el.getClientRects().length>0);const error=root.querySelector('.performance-error');return metric||Boolean(error&&error.getClientRects().length>0)},{timeout:45000}).catch(async()=>{throw new Error('Performance data load timed out; screen: '+(await page.locator('.performance-page').innerText()).slice(0,2000)+'; runtime errors: '+JSON.stringify(errors))});if(await page.locator('.performance-error').count()){throw new Error('Performance service reported an error: '+await page.locator('.performance-error').innerText())}if(await page.locator('.performance-metric').filter({hasText:'Fare income'}).filter({hasNotText:'Income after fuel'}).count()!==1){throw new Error('Fare income metric missing; Performance screen: '+(await page.locator('.performance-page').innerText()).slice(0,3000)+'; runtime errors: '+JSON.stringify(errors))} const fareIncomeText=await page.locator('.performance-metric').filter({hasText:'Fare income'}).filter({hasNotText:'Income after fuel'}).innerText(); if(!fareIncomeText.includes('1,000')) throw new Error('Fare income value mismatch; actual metric: '+fareIncomeText+'; Performance screen: '+(await page.locator('.performance-page').innerText()).slice(0,3000));await page.locator('.performance-metric').filter({hasText:'Fuel spending'}).getByText('₹250.00',{exact:true}).waitFor({state:'visible'});await page.locator('.performance-metric').filter({hasText:'Income after fuel'}).getByText('₹750.00',{exact:true}).waitFor({state:'visible'});assert(await page.locator('.performance-metric').filter({hasText:'Completed rides'}).getByText('1',{exact:true}).count()===1,'Performance completed-ride count must match the seeded canonical trip');assert(await page.locator('.performance-footnote').innerText().then(t=>t.includes('not included in Phase 1')),'Performance must clearly exclude unimplemented maintenance and EMI costs');   for(const n of ['Timeline','Performance'])assert(await page.locator('.bottom-nav').getByText(n,{exact:true}).count(),'Bottom navigation must retain '+n);console.log('Phase 4 runtime canonical fixture PASS — persisted shift/trip/fuel records produce the expected rendered fare, fuel and income-after-fuel values; Timeline remains locality-honest and Performance scope is explicit.');
- await route('','.work-canonical','Work technical surface'); const shiftToggle=page.locator('button.shift-toggle').first(); await shiftToggle.waitFor({state:'visible',timeout:30000}); assert((await shiftToggle.innerText()).trim()==='OFFLINE','Work did not initialize in the expected OFFLINE state'); assert(await page.getByRole('button',{name:'START SHIFT',exact:true}).count()===1,'Work START SHIFT action is missing'); assert(await page.getByRole('button',{name:'CNG refuelling',exact:true}).count()===1,'Work CNG control is missing');
+ await page.getByRole('link',{name:'Timeline',exact:true}).click();await page.locator('.activity-timeline-page').waitFor({state:'visible'});await page.getByText('19.07600, 72.87770',{exact:true}).waitFor({state:'visible',timeout:10000});await page.getByText('19.08000, 72.88000',{exact:true}).waitFor({state:'visible',timeout:10000});await page.getByText('Completed',{exact:true}).waitFor({state:'visible',timeout:10000});assert(await page.getByText('Location unavailable',{exact:true}).count()===0,'Timeline must show valid unresolved GPS coordinates honestly and must never invent locality names');assert(await page.getByText('Completed',{exact:true}).count()>=1,'Timeline did not include the canonical completed ride after reload');await page.getByRole('link',{name:'Performance',exact:true}).click();await page.locator('.performance-page').waitFor({state:'visible'});assert(await page.locator('.performance-page').count()===1,'Performance did not render after navigation');await page.waitForFunction(()=>{const root=document.querySelector('.performance-page');if(!root)return false;const metric=[...root.querySelectorAll('.performance-metric')].some(el=>el.textContent.includes('Fare income')&&el.getClientRects().length>0);const error=root.querySelector('.performance-error');return metric||Boolean(error&&error.getClientRects().length>0)},{timeout:45000}).catch(async()=>{throw new Error('Performance data load timed out; screen: '+(await page.locator('.performance-page').innerText()).slice(0,2000)+'; runtime errors: '+JSON.stringify(errors))});if(await page.locator('.performance-error').count()){throw new Error('Performance service reported an error: '+await page.locator('.performance-error').innerText())}if(await page.locator('.performance-metric').filter({hasText:'Fare income'}).filter({hasNotText:'Income after fuel'}).count()!==1){throw new Error('Fare income metric missing; Performance screen: '+(await page.locator('.performance-page').innerText()).slice(0,3000)+'; runtime errors: '+JSON.stringify(errors))} const fareIncomeText=await page.locator('.performance-metric').filter({hasText:'Fare income'}).filter({hasNotText:'Income after fuel'}).innerText(); if(!fareIncomeText.includes('1,000')) throw new Error('Fare income value mismatch; actual metric: '+fareIncomeText+'; Performance screen: '+(await page.locator('.performance-page').innerText()).slice(0,3000));await page.locator('.performance-metric').filter({hasText:'Fuel spending'}).getByText('₹250.00',{exact:true}).waitFor({state:'visible'});await page.locator('.performance-metric').filter({hasText:'Income after fuel'}).getByText('₹750.00',{exact:true}).waitFor({state:'visible'});assert(await page.locator('.performance-metric').filter({hasText:'Completed rides'}).getByText('1',{exact:true}).count()===1,'Performance completed-ride count must match the seeded canonical trip');assert(await page.locator('.performance-footnote').innerText().then(t=>t.includes('Active days affect achievement classification')),'Performance must explain the fixed monthly Driver Target rule');assert(await page.getByText('Operating Breakeven',{exact:true}).count()===1,'Operating Breakeven must be rendered separately');assert(await page.getByText('Full-Cost Breakeven',{exact:true}).count()===1,'Full-Cost Breakeven must be rendered separately');assert(await page.getByText('Driver Monthly Target',{exact:true}).count()===1,'Driver Monthly Target must be rendered');   for(const n of ['Timeline','Performance'])assert(await page.locator('.bottom-nav').getByText(n,{exact:true}).count(),'Bottom navigation must retain '+n);console.log('Phase 4 runtime canonical fixture PASS — persisted shift/trip/fuel records produce the expected rendered fare, fuel and income-after-fuel values; Timeline remains locality-honest and Performance scope is explicit.');
+ 
+  // Phase 3 rendered source-input, validation, correction and downstream-display evidence.
+  const openAdminItem = async title => {
+    await route('admin','.admin-page','Admin')
+    const item = page.locator('.admin-item').filter({ has: page.locator('strong').getByText(title,{exact:true}) })
+    assert(await item.count()===1,'Admin destination must be unique: '+title)
+    await item.click()
+    await page.locator('.detail-screen').waitFor({state:'visible'})
+  }
+  const fillAdminFields = async fields => {
+    for (const [label,value] of Object.entries(fields)) {
+      const field = page.getByLabel(label)
+      await field.waitFor({state:'visible'})
+      const tag = await field.evaluate(el=>el.tagName.toLowerCase())
+      if (tag === 'select') {
+        await field.locator('option').filter({hasText:String(value)}).waitFor({state:'attached',timeout:10000})
+        await field.selectOption({label:String(value)})
+      } else await field.fill(String(value))
+    }
+  }
+  const createAdminRecord = async (title, createLabel, fields) => {
+    await openAdminItem(title)
+    await page.getByRole('button',{name:new RegExp('Create '+createLabel)}).click()
+    await page.locator('form.admin-source-form').waitFor({state:'visible'})
+    await fillAdminFields(fields)
+    await page.getByRole('button',{name:/Save record/}).click()
+    await page.getByText('Record created.',{exact:true}).waitFor({state:'visible',timeout:15000})
+  }
+  await createAdminRecord('Vehicle','Vehicle',{
+    'Registration number':'P3-UI-TEST',
+    'Make':'KFE',
+    'Model':'Acceptance Vehicle',
+    'Acquisition date':'2026-01-01',
+    'Opening odometer (km)':'1000',
+    'Fuel type':'CNG',
+  })
+  await createAdminRecord('Driver','Driver',{
+    'Full name':'Phase 3 UI Driver',
+    'Status':'Active',
+    'Assigned vehicle':'P3-UI-TEST · KFE · Acceptance Vehicle',
+  })
+  await createAdminRecord('Maintenance','Maintenance Record',{
+    'Date':'2026-12-05',
+    'Odometer (km)':'1050',
+    'Maintenance':'Phase 3 UI service',
+    'Amount':'1000',
+  })
+  await createAdminRecord('Compliance','Compliance Record',{
+    'Vehicle':'P3-UI-TEST · KFE · Acceptance Vehicle',
+    'Compliance name':'PUC',
+    'Validity · From':'2026-12-01',
+    'Validity · Upto':'2027-11-30',
+    'Compliance cost':'1200',
+  })
+  await createAdminRecord('Maintenance / Compliance Payment','Payment',{
+    'Settlement type':'Payment',
+    'Paying for':'Maintenance',
+    'Source record':'Phase 3 UI service',
+    'Payment date':'2026-12-06',
+    'Amount paid':'1000',
+    'Payment method':'Cash',
+  })
+  await createAdminRecord('Driver Monthly Target','Driver Monthly Target',{
+    'Driver':'Phase 3 UI Driver',
+    'Effective date':'2026-12-01',
+    'Monthly surplus above Full-Cost Breakeven':'25000',
+    'Status':'ACTIVE',
+  })
+  await createAdminRecord('Breakeven Planning','Breakeven Planning Input',{
+    'Effective date':'2026-12-01',
+    'Maintenance provision per vehicle km':'1.6',
+  })
+  await openAdminItem('Traffic Challan')
+  await page.getByRole('button',{name:/Create Traffic Challan/}).click()
+  await page.locator('form.admin-source-form').waitFor({state:'visible'})
+  await fillAdminFields({
+    'Vehicle':'P3-UI-TEST · KFE · Acceptance Vehicle',
+    'Challan date':'2026-12-07',
+    'Reference number':'P3-UI-001',
+    'Reason / description':'Phase 3 acceptance challan',
+  })
+  await page.screenshot({path:'artifacts/phase4-runtime/admin-financial-input-mobile.png',fullPage:true})
+  await page.getByRole('button',{name:/Save record/}).click()
+  await page.locator('.source-field-error').first().waitFor({state:'visible'})
+  assert(await page.getByLabel('Reason / description').inputValue()==='Phase 3 acceptance challan','Validation must preserve the entered challan description.')
+  await fillAdminFields({'Amount':'500'})
+  await page.evaluate(()=>{
+    window.__kfeOriginalIdbTransaction = IDBDatabase.prototype.transaction
+    IDBDatabase.prototype.transaction = function(stores,mode,options) {
+      const names = Array.isArray(stores) ? stores : [stores]
+      if (mode === 'readwrite' && names.includes('traffic_challans')) throw new Error('Simulated temporary storage failure')
+      return window.__kfeOriginalIdbTransaction.call(this,stores,mode,options)
+    }
+  })
+  await page.getByRole('button',{name:/Save record/}).click()
+  await page.getByText('Simulated temporary storage failure',{exact:false}).waitFor({state:'visible',timeout:10000})
+  assert(await page.getByLabel('Amount').inputValue()==='500','A recoverable persistence failure must retain the entered amount.')
+  await page.evaluate(()=>{if(window.__kfeOriginalIdbTransaction)IDBDatabase.prototype.transaction=window.__kfeOriginalIdbTransaction})
+  await page.getByRole('button',{name:/Save record/}).click()
+  await page.getByText('Record created.',{exact:true}).waitFor({state:'visible',timeout:15000})
+  await page.getByRole('button',{name:/^Edit /}).first().click()
+  await page.locator('form.admin-source-form').waitFor({state:'visible'})
+  await fillAdminFields({'Challan date':'2026-12-08','Amount':'650'})
+  await page.screenshot({path:'artifacts/phase4-runtime/admin-financial-correction-mobile.png',fullPage:true})
+  await page.getByRole('button',{name:/Update record/}).click()
+  await page.getByText('Record updated.',{exact:true}).waitFor({state:'visible',timeout:15000})
+  const challanEvidence = await page.evaluate(async()=>{
+    const db = await new Promise((resolve,reject)=>{const req=indexedDB.open('kanishka_kfe_canonical_db');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
+    const readAll = store => new Promise((resolve,reject)=>{const req=db.transaction(store,'readonly').objectStore(store).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)})
+    const [challans,audits] = await Promise.all([readAll('traffic_challans'),readAll('audit_history')])
+    db.close()
+    const row = challans.find(item=>(item.values||item).challanReference==='P3-UI-001')
+    const values = row?.values||row||{}
+    return {id:row?.id,amount:values.amount,effectiveDate:values.effectiveDate,hasCorrectionAudit:audits.some(item=>item.entityId===row?.id&&item.action==='UPDATE')}
+  })
+  assert(challanEvidence.id&&challanEvidence.amount===650&&challanEvidence.effectiveDate==='2026-12-08','Corrected challan values and effective date must be persisted: '+JSON.stringify(challanEvidence))
+  assert(challanEvidence.hasCorrectionAudit,'Challan correction must retain its audit history.')
+  const adminFinancialText = await page.locator('.admin-page').innerText()
+  assert(!/driver_targets|break_even_inputs|traffic_challans|loan_transactions|[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(adminFinancialText),'Driver-facing Admin must not expose internal stores or record IDs.')
+  await openAdminItem('Loan')
+  await page.getByRole('button',{name:/Add loan/}).click()
+  await page.locator('form.admin-source-form').waitFor({state:'visible'})
+  await fillAdminFields({
+    'Lender':'Phase 3 UI lender',
+    'Account reference':'P3-UI-LOAN',
+    'Loan amount':'120000',
+    'Tenure (months)':'12',
+    'Loan start date':'2026-01-01',
+    'First EMI due date':'2026-02-01',
+    'Annual interest rate (%)':'12',
+  })
+  await page.getByRole('button',{name:/Save record/}).click()
+  await page.getByText('Record created.',{exact:true}).waitFor({state:'visible',timeout:15000})
+  await page.getByRole('button',{name:'Save EMI payment',exact:true}).click()
+  await page.getByText('EMI payment saved to the loan history.',{exact:true}).waitFor({state:'visible',timeout:15000})
+  await page.getByRole('button',{name:/Edit payment on/}).first().click()
+  const correctionForm = page.locator('.loan-payment-correction')
+  await correctionForm.getByLabel('Payment date').fill('2026-12-10')
+  await correctionForm.getByLabel('Amount paid (₹)').fill('10000')
+  await page.screenshot({path:'artifacts/phase4-runtime/loan-payment-correction-mobile.png',fullPage:true})
+  await correctionForm.getByRole('button',{name:'Save correction',exact:true}).click()
+  await page.getByText('Loan payment corrected.',{exact:true}).waitFor({state:'visible',timeout:15000})
+  const loanPaymentEvidence = await page.evaluate(async()=>{
+    const db = await new Promise((resolve,reject)=>{const req=indexedDB.open('kanishka_kfe_canonical_db');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})
+    const readAll = store => new Promise((resolve,reject)=>{const req=db.transaction(store,'readonly').objectStore(store).getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)})
+    const [transactions,audits] = await Promise.all([readAll('loan_transactions'),readAll('audit_history')])
+    db.close()
+    const row = transactions.find(item=>item.type==='EMI_PAYMENT'&&item.loanId&&item.paymentDate==='2026-12-10')
+    return {id:row?.id,amount:row?.amount,paymentDate:row?.paymentDate,hasCorrectionAudit:audits.some(item=>item.entityId===row?.id&&item.action==='UPDATE')}
+  })
+  assert(loanPaymentEvidence.id&&loanPaymentEvidence.amount===10000&&loanPaymentEvidence.paymentDate==='2026-12-10','Corrected EMI payment must persist its actual date and amount: '+JSON.stringify(loanPaymentEvidence))
+  assert(loanPaymentEvidence.hasCorrectionAudit,'Loan payment correction must retain its audit history.')
+  await page.getByLabel('Prepayment amount (₹)').fill('5000')
+  await page.getByLabel('Prepayment date').fill('2026-12-11')
+  await page.getByRole('button',{name:'Calculate prepayment impact',exact:true}).click()
+  await page.getByRole('button',{name:'Confirm and record prepayment',exact:true}).click()
+  await page.getByText('Prepayment recorded and loan principal updated.',{exact:true}).waitFor({state:'visible',timeout:15000})
+  await route('performance','.performance-page','Performance after financial source entry')
+  for(const title of ['Operating Breakeven','Full-Cost Breakeven','Driver Monthly Target']) await page.getByText(title,{exact:true}).waitFor({state:'visible',timeout:15000})
+  const financialUiText = await page.locator('.performance-page').innerText()
+  assert(!/driver_targets|break_even_inputs|traffic_challans|loan_transactions|[0-9a-f]{8}-[0-9a-f-]{27,}/i.test(financialUiText),'Driver-facing Performance must not expose internal stores or record IDs.')
+  await page.screenshot({path:'artifacts/phase4-runtime/performance-financial-mobile.png',fullPage:true})
+  console.log('Phase 3 rendered financial UI acceptance PASS — Admin source entry, required-field validation, effective-date/amount correction, loan payment correction, persisted audit history and Performance output labels.')
+
+await route('','.work-canonical','Work technical surface'); const shiftToggle=page.locator('button.shift-toggle').first(); await shiftToggle.waitFor({state:'visible',timeout:30000}); assert((await shiftToggle.innerText()).trim()==='OFFLINE','Work did not initialize in the expected OFFLINE state'); assert(await page.getByRole('button',{name:'START SHIFT',exact:true}).count()===1,'Work START SHIFT action is missing'); assert(await page.getByRole('button',{name:'CNG refuelling',exact:true}).count()===1,'Work CNG control is missing');
  // Simulate an open keyboard where visualViewport already ends above the keyboard.
  const viewportScrolls=await page.evaluate(async()=>{
    const root=document.documentElement,oldInset=root.style.getPropertyValue('--kfe-keyboard-inset'),oldState=root.dataset.kfeKeyboard;

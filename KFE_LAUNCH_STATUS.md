@@ -1,63 +1,78 @@
-# KFE Launch Status
+# KFE Implementation Status
 
-**Last updated:** 2026-11-01  
-**Current work:** PR #412 — systematic PWA + Capacitor architecture audit, current-scope cleanup, four-event GPS and aligned acceptance contracts.  
-**PR:** https://github.com/amtalwalkar-sudo/KFE-New/pull/412
+**Last updated:** 2026-12-11  
+**Overall status:** **IMPLEMENTATION UNDERWAY — NOT CLOSED**  
+**Active phase:** **Phase 3 — Financial Implementation and Business Rules Re-Audit**
 
-## Active phase
+## Current authority and scope
 
-**PHASE 5 — ARCHITECTURE AND PRODUCT CLEANUP**
-
-Status: **IN PROGRESS**
-
-The current source and documentation audit is still being completed. The physical-device pilot is not active until the release-candidate freeze and required gates are complete.
+The current user-approved financial scope supersedes the simplified scope previously recorded on `main`. Operating Breakeven, Full-Cost Breakeven, Driver Target and their data/input/UI acceptance are active requirements. The earlier approved BR-01 to BR-11 business rules remain active except where explicitly superseded by the newer fixed monthly Driver Target and two-output Breakeven decisions.
 
 ## Phase state
 
-| Phase | State |
-|---|---|
-| 0 — Roadmap Control | **COMPLETE / CLOSED** |
-| 1 — Business Rules Audit | **COMPLETE / CLOSED** |
-| 2 — Fix Business-Rule Defects | **COMPLETE / CLOSED** |
-| 3 — Business Rules Re-Audit | **COMPLETE / CLOSED** |
-| 4 — Whole-Application Architecture Audit | **SOURCE / AUTOMATION CHECKPOINT COMPLETE; final follow-up audit in progress** |
-| 5 — Architecture and Product Cleanup | **ACTIVE** — source, contracts and documentation aligned on PR #412 |
-| 6 — Operational Re-Audit | **PENDING fresh verification on the final cleanup head** |
-| 7 — Data / Recovery Gate | **PENDING fresh verification on the final cleanup head** |
-| 8 — Security / Permissions Gate | **PENDING fresh verification on the final cleanup head** |
-| 9 — Production Configuration Gate | **PENDING fresh verification on the final cleanup head** |
-| 10 — Release Candidate Freeze | **PENDING Phase 5 closure and exact candidate identity** |
-| 11 — Controlled Real-World / Physical-Device Pilot | **LOCKED / PENDING Phase 10** |
-| 12 — Pilot Reconciliation | **LOCKED / PENDING Phase 11 evidence** |
-| 13 — Final Release Gate | **LOCKED / PENDING Phase 12 and final CI** |
-| Launch | **LOCKED / PENDING Phase 13 and explicit authorization** |
+| Phase | Name | State |
+|---|---|---|
+| 0 | Roadmap Control | **COMPLETE / CLOSED** |
+| 1 | Business Rules Audit | **COMPLETE / CLOSED — prior audit evidence retained; financial scope re-reconciled** |
+| 2 | Fix Business-Rule Defects | **COMPLETE / CLOSED — prior closeout retained** |
+| 3 | Financial Implementation and Business Rules Re-Audit | **ACTIVE — NOT CLOSED** |
+| 4 | Whole-Application Architecture Audit | **LOCKED — waits for Phase 3 exit** |
+| 5–8 | Cleanup, operational, data/recovery and security gates | NOT STARTED |
+| 9 | Production Configuration Gate | NOT STARTED |
+| 10 | Release Candidate Freeze | NOT STARTED |
+| 11 | Controlled Real-World / Physical-Device Pilot | NOT STARTED |
+| 12 | Pilot Reconciliation | NOT STARTED |
+| 13 | Final Release Gate | NOT STARTED |
 
-## Current evidence
+## GitHub history
 
-- PR #412 is open and unmerged.
-- Commit `9b460affe6acb58c5b00e1aa7a272e0ea6a79e30` passed the governance, business-foundation, UI-isolation and consolidated KFE CI workflows.
-- Additional follow-up changes after that green head corrected the native-first overlay command description, consolidated native Shift revenue projection code, removed obsolete form documentation, replaced the retired Android trace/reconciliation runbook, and aligned the authoritative UI shell contract.
-- Those newer changes require a fresh CI run on the latest PR head. The earlier green result must not be represented as proof for a later commit.
-- No physical-device acceptance has been performed or claimed.
+The following PRs are recorded by GitHub as closed and merged:
+- #115 — closed / merged
+- #116 — closed / merged
+- #117 — closed / merged
+- #412 — closed / merged
 
-## Latest GPS integrity follow-up
+Preserve those states. Do not reopen, unmerge or rewrite historical PRs. Their merged status does not prove current Phase 3 acceptance.
 
-- Native and browser capture now measure the 30-second window from the original ride-event timestamp, not from a later retry attempt.
-- Timeline and manual locality resolution reject snapshots outside that event-time window.
-- Cached locality labels are bound to the exact event/capture timestamp pair, preventing reuse after a snapshot is replaced.
-- Pending GPS work has no timed backoff or idle retry loop; eligible requests resume only on a ride event, app open, or explicit GPS-status refresh.
+## Documentation reconciliation
 
-## Remaining work
+A draft documentation reconciliation is in progress on branch `phase3-financial-scope-reconciliation` / PR #420. It restores the approved financial scope, detailed business-rule history, calculation specification, source authority matrix, UI requirements and Phase 3 acceptance evidence.
 
-1. Finish the whole-application source, documentation and contract audit on PR #412.
-2. Run all governance, business-foundation, UI-isolation, PWA build/runtime, persistence/recovery and Android exact-APK emulator gates on the final PR head.
-3. Review the exact APK identity from that run and install it on the target phone.
-4. Verify the four GPS events offline, permission denial, degraded signal, and retry only while the original 30-second event-time window remains open; expired events must remain unavailable rather than receive a later fix.
-5. Verify locality resolution occurs only after explicit Timeline pull-to-refresh and that credible saved labels persist after restart.
-6. Verify native overlay commits, PWA synchronization, shift ownership, Admin navigation/Android Back, forms and recovery.
-7. Verify Timeline, basic Performance, Phone Backup, Dropbox foreground backup, restore and reset safeguards.
-8. Fix any observed defect and rerun affected gates before merge.
+The first CI run on this documentation branch exposed stale contract assertions that still enforce the simplified scope. These are being reconciled with the approved requirements; the run is red and is not a completion result.
 
-## Evidence discipline
+## Phase 3 requirements
 
-CI, emulator and source inspection do not prove physical-phone behavior. A skipped or unavailable gate is not a pass. A new commit invalidates the previous head's CI result until the new head is verified. Do not merge PR #412 without explicit user authorization.
+- Separate Operating Breakeven and Full-Cost Breakeven.
+- Traffic challans excluded from Operating Breakeven and included in Full-Cost Breakeven.
+- Full-Cost source reads isolated; failure reasons reach the correct component; shared prerequisites remain shared.
+- Driver Target uses the actual complete Full-Cost Breakeven result.
+- Target is a fixed monthly surplus above Full-Cost Breakeven. Active days affect classification and averages but do not prorate the monthly target.
+- Active-day evidence is Work/Shift plus assigned completed rides, using the 04:00 IST operational date.
+- Missing/incomplete breakeven, missing active-day evidence, zero active days, source failures, reconciliation and snapshot consistency are covered.
+- Applicable manual entries have an explicit business/effective date distinct from created/updated timestamps.
+- Driver-facing UI shows relevant human-readable information only; no internal IDs, developer comments, debug details or implementation labels.
+- Historical interval-to-daily-kilometre projection, Full-Cost integration, Maintenance independence/history, correction/retry/incomplete/unsupported-date regressions, browser–Room parity and backup/restore are verified.
+- Fuel historical backfill remains deferred until the preceding acceptance sequence is complete.
+
+## Verification record
+
+**Documentation PR:** #420 — draft / open  
+**Documentation PR head:** to be recorded after final doc/test reconciliation  
+**Exact implementation head:** NOT FROZEN  
+**Six required CI gates:** NOT YET VERIFIED ON A FROZEN FINAL HEAD  
+**Rendered UI input/correction evidence:** NOT YET COMPLETE / NOT YET RECORDED  
+**Browser–Room parity:** PENDING  
+**Backup/restore:** PENDING
+
+An earlier green workflow or a pass on another commit is not evidence for the eventual final implementation head.
+
+## Next sequence
+
+1. Complete documentation and contract reconciliation.
+2. Restore/implement only approved financial source and calculation paths, preserving current Work/GPS/native persistence behavior.
+3. Complete the four Phase 3 closeout workstreams.
+4. Freeze the exact implementation head.
+5. Run all six CI gates on that exact SHA and capture rendered UI input/correction evidence.
+6. Close Phase 3 only when both required completion conditions are demonstrated. Then and only then start Phase 4.
+
+**Current decision:** Phase 3 implementation is underway. No Phase 3 completion or Phase 4 readiness is claimed.

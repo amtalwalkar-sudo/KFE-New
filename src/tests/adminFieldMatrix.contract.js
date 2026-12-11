@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { ADMIN_FORM_KEYS, getAdminFormDefinition } from '../application/admin/adminFormDefinitions.js'
+import { ADMIN_NAVIGATION_ITEMS } from '../presentation/admin/adminNavigation.js'
 import { validateAdminForm } from '../application/admin/universalFormRules.js'
 
 const admin = fs.readFileSync('src/views/AdminView.vue', 'utf8')
 const form = fs.readFileSync('src/components/admin/AdminSourceForm.vue', 'utf8')
-const expected = ['businessSetup','vehicle','driver','compliance','maintenance','loan']
+const expected = ['businessSetup','vehicle','driver','compliance','maintenance','loan','settlement','driverTarget','breakEvenInputs','trafficChallan']
 assert.deepEqual(ADMIN_FORM_KEYS, expected)
 for (const key of expected) {
   const definition = getAdminFormDefinition(key)
@@ -26,6 +27,7 @@ assert.match(form, /@input="changed\(field, \$event\.target\.value\)"/)
 assert.match(form, /function inputType\(field\)/)
 assert.match(form, /source-form-section/)
 assert.match(form, /aria-label="Admin source record entry"/)
-assert.doesNotMatch(admin, /AdminReadModelService|PerformanceService|driverTarget|maintenanceRate|prepayment|amortization|break.?even|provision/i)
+for (const title of ['Driver Monthly Target','Breakeven Planning','Loan']) assert.ok(ADMIN_NAVIGATION_ITEMS.some(item => item.title === title), `Missing human-readable Admin destination: ${title}`)
+assert.doesNotMatch(admin, /\{\{\s*record\.id\s*\}\}/)
 assert.doesNotMatch(form, /AdminNativeForm/)
 console.log('Basic Admin form field matrix: PASS')

@@ -4,6 +4,8 @@ import { subscribeCanonicalDataChanges } from '../../repositories/canonicalDataC
 import { calculateFuelPeriodSummary } from '../../domain/math/fuel.js'
 import { getKfeReferenceNow, istDateKey, istDateRange, reportingRangeFor } from '../../domain/time/ist.js'
 import { derivePhaseOnePerformanceOverview } from '../../domain/performance/phaseOneOverview.js'
+import { normalizeCalculationSnapshot } from './normalizeCalculationSnapshot.js'
+import { FinancePerformanceService } from './financePerformanceService.js'
 
 const PERIODS = Object.freeze({ DAY: 'DAY', WEEK: 'WEEK', MONTH: 'MONTH' })
 const live = records => (Array.isArray(records) ? records : []).filter(row => !row?.deletedAt && row?.deleted !== true)
@@ -25,14 +27,17 @@ export const PhaseOnePerformanceService = Object.freeze({
     // Android native SQLite may contain overlay commits newer than IndexedDB.
     // Reconcile the canonical Work projection before reading the Performance snapshot.
     await WorkService.ensureCanonicalReadModel()
-    const snapshot = await PerformanceRepository.getSnapshot()
-    // Performance is a historical read view: the selected dates are not clipped
+    const rawSnapshot = await PerformanceRepository.getSnapshot()
+    const snapshot = normalizeCalculationSnapshot(rawSnapshot)
+    // Performance is a historical read view: selected dates are not clipped
     // to the configured business start date. Saved records remain authoritative.
     const fuelSummary = calculateFuelPeriodSummary(live(snapshot.fuelLogs), range)
-    return derivePhaseOnePerformanceOverview(snapshot, range, {
+    const recorded = derivePhaseOnePerformanceOverview(snapshot, range, {
       fuelCost: fuelSummary.totalFuelAmount,
       fuelCostPerKm: fuelSummary.averageCostPerKm,
       fuelCostPerKmSource: fuelSummary.intervalCount ? 'FULL_TANK_INTERVAL' : null,
     })
+    const financial = FinancePerformanceService.getOverview(snapshot, range)
+    return { ...recorded, ...financial, snapshotAsOf: snapshot.asOf || rawSnapshot.asOf || null }
   },
 })

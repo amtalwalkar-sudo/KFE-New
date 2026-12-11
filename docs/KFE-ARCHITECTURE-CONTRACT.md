@@ -3,7 +3,7 @@
 **Status:** AUTHORITATIVE
 **Purpose:** Single human-readable authority for KFE ownership, boundaries, data authority, replaceability and implementation constraints.
 
-This document defines architecture and ownership boundaries. Product scope and business meaning, including the supported basic Performance calculations, belong to `KFE_BUSINESS_RULES_REGISTER.md`.
+This document defines architecture and ownership boundaries. Product scope and business meaning, including the approved financial Performance calculations, belong to `KFE_BUSINESS_RULES_REGISTER.md`; arithmetic and calculation dependencies belong to `docs/KFE-CALCULATION-SPECIFICATION.md`.
 
 ## 1. Governing architecture rule
 
@@ -71,13 +71,15 @@ Any external provider used by an explicitly approved current capability sits beh
 
 No layer may silently assume ownership already assigned to another layer.
 
-## 4. Basic Performance calculation boundary
+## 4. Financial calculation boundary
 
-- Only the recorded-data calculations explicitly defined in `KFE_BUSINESS_RULES_REGISTER.md` are in scope.
-- Presentation consumes the basic Performance read model rather than reproducing formulas.
-- Application coordinates the read model and does not introduce additional financial models.
-- Provider adapters never calculate KFE business meaning.
-- Historical calculation registries/specifications do not authorize additional product behavior.
+- The business-rule register owns Operating Breakeven, Full-Cost Breakeven, Driver Target, period attribution, traffic-challan treatment and every formula.
+- Operating Breakeven and Full-Cost Breakeven are distinct outputs. Traffic challans are excluded from Operating Breakeven and included only in Full-Cost Breakeven.
+- Domain owns deterministic formulas and invariants; application owns orchestration, isolated source reads, consistent as-of snapshots and component-specific failure propagation; repositories own authoritative source reads and persistence; presentation renders read models only.
+- Full-Cost source isolation must preserve each read's failure reason for the dependent component while sharing common prerequisites. No fallback estimate or placeholder may masquerade as a complete result.
+- Driver Target depends on the actual complete Full-Cost Breakeven result and uses a fixed monthly surplus target. Active days affect classification/averages, not target proration.
+- Manual source facts carry business/effective dates in addition to record timestamps. Domain calculations use the business date where the rule requires it.
+- Provider adapters never define KFE business meaning. Historical code/specifications are not authority when contradicted by the current business-rule register.
 
 ## 5. Data authority
 
@@ -201,7 +203,7 @@ Android SQLite canonical records + durable native event journal
         ↓
 PWA event replay / acknowledgement → IndexedDB projection
 
-Timeline / basic Performance read the canonical PWA application model
+Timeline / Performance read the canonical PWA application model, including the approved financial source snapshot
 ```
 
 - Shift start/end are PWA-owned. PWA Work actions use WorkService; Android overlay ride actions use the native command adapter because the WebView may be unavailable. Both mutate the same canonical Shift/Trip model and must preserve the same lifecycle invariants; there is one record history, not two.
@@ -260,8 +262,8 @@ IndexedDB canonical stores + mutation/audit records
 - AdminService is the single owner of Admin form normalization/validation and use-case orchestration.
 - AdminRepository must not import application form definitions or validation. It owns canonical transactions, relationship integrity, soft deletion, mutation records and audit history.
 - Parent/child relationship checks and record deletion must occur in the same repository transaction.
-- Admin forms store source facts. Loan records may display one read-only monthly EMI estimate derived by the domain calculation from principal, tenure and annual rate. EMI is not persisted. No amortization, repayment schedule/history, remaining-balance tracking, prepayment, payment allocation or loan ledger is active.
-- Backup/restore remains a separate persistence workflow and must preserve legacy stores without exposing retired workflows in Admin.
+- Admin forms store source facts. The Loan workspace owns canonical EMI payment and prepayment entry/correction through LoanRepaymentService and LoanRepaymentRepository; confirmed transactions are persisted in loan_transactions with actual payment dates and audit history. The Loan domain derives the repayment schedule, remaining balance and prepayment impact from saved Loan terms and confirmed transactions; derived schedule values are not persisted as independent source facts. Do not create duplicate Admin payment forms or a second payment ledger. Financial Admin source forms also collect Driver Target, Breakeven inputs, challans and Maintenance/Compliance settlements.
+- Backup/restore remains a separate persistence workflow and must preserve active financial source facts, effective dates, correction history and calculation snapshots where recoverable. Retired generic stores remain excluded; legacy financial payloads must not be discarded merely because a superseded migration marked them retired.
 
 ## 12. Replace-and-delete rule
 
@@ -383,8 +385,10 @@ A calculation regression must be caught by deterministic calculation vectors rat
 The authoritative human-readable contracts have distinct scopes:
 
 1. `KFE_BUSINESS_RULES_REGISTER.md` — product scope and business meaning; sole business-rule authority.
-2. `docs/KFE-ARCHITECTURE-CONTRACT.md` — architecture, layer ownership, data authority and implementation boundaries.
-3. `docs/UI-UX-SHELL-CONTRACT.md` — presentation, shell, screen/component ownership, visual/interaction rules and UI/E2E verification.
+2. `docs/KFE-CALCULATION-SPECIFICATION.md` — arithmetic, units, periods and calculation dependencies.
+3. `docs/CALCULATION-AUTHORITY-MATRIX.md` — source-to-owner map and evidence-state boundaries; supporting, not a competing formula authority.
+4. `docs/KFE-ARCHITECTURE-CONTRACT.md` — architecture, layer ownership, data authority and implementation boundaries.
+5. `docs/UI-UX-SHELL-CONTRACT.md` — presentation, shell, screen/component ownership, visual/interaction rules and UI/E2E verification.
 
 When a concern crosses scopes, each contract governs its own responsibility: this architecture contract governs layer boundaries; the UI/UX & Shell Contract specializes presentation behavior and cannot override business/domain authority.
 

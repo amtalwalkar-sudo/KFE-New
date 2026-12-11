@@ -4,6 +4,7 @@ const suites = [
   'fuelDomain.contract.js',
   'loanCalculation.contract.js',
   'performancePhaseOneOverview.contract.js',
+  'phase3FinancialCloseout.contract.js',
   'performanceRefreshCoordinator.contract.js',
   'performanceReportingPeriodBoundary.contract.js',
   'phaseBLifecycleRecovery.contract.js',

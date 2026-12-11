@@ -4,7 +4,7 @@
 **Product scope authority:** `KFE_BUSINESS_RULES_REGISTER.md`.
 **Architecture authority:** `docs/KFE-ARCHITECTURE-CONTRACT.md`.
 
-This gate verifies the current KFE product only: PWA-owned shift start/end, native Android ride overlay, four offline-capable GPS event snapshots, read-only Timeline, basic recorded-data Performance, basic Admin forms/data, and essential backup/recovery.
+This gate verifies the approved KFE product: PWA-owned shift start/end, native Android ride overlay, four offline-capable GPS event snapshots, read-only Timeline, recorded-data Performance, Operating Breakeven, Full-Cost Breakeven, Driver Target, Admin source forms and corrections, and essential backup/recovery.
 
 ## 1. Evidence levels
 
@@ -62,8 +62,8 @@ Also verify restart/reopen and retry do not create duplicate snapshots or change
 
 - **Work:** shift start/end, pickup, trip start/end, cancellation, fare entry, and fuel recording preserve canonical records and timestamps.
 - **Timeline:** read-only rides/fuel, cancelled rides clearly labelled, no ride-distance metrics, and fuel calculations follow the business-rule register.
-- **Performance:** only recorded revenue, completed ride count, cancellation fees, recorded fuel spending, valid full-tank fuel cost/km, and income after fuel. No targets, forecasts, break-even, provisions, loan amortization, or profitability models.
-- **Admin:** current source forms save through the canonical application/repository path; protected relationships and recovery safeguards remain intact.
+- **Performance:** verify recorded operational metrics, separately named Operating Breakeven and Full-Cost Breakeven, and Driver Target using the actual complete Full-Cost result. Traffic challans are excluded from Operating Breakeven. Driver Target is a fixed monthly surplus above Full-Cost Breakeven; active days affect classification/averages but do not prorate the monthly target. Verify explicit incomplete/failure states and consistent as-of snapshots.
+- **Admin:** source forms support create and correction through the canonical application/repository path, including explicit effective business dates for applicable manual entries. Corrections preserve history and downstream calculations. Maintenance history remains independent of derived kilometre projections. Driver-facing screens contain no internal IDs or developer-only comments.
 - **Backup/recovery:** phone export, Dropbox live-app backup, restore, reset checkpoint and recovery safeguards are tested without losing canonical records.
 
 ## 7. Automated CI gate

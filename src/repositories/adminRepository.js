@@ -2,9 +2,9 @@ import { initializeCanonicalStorage, notifyCanonicalDataChanged } from '../utils
 import { generateUUID } from '../utils/uuid.js'
 import { writeMutationAndAudit } from './mutationRepository.js'
 
-const ACTIVE_ADMIN_FORM_KEYS = new Set(['businessSetup','vehicle','driver','compliance','maintenance','loan'])
+const ACTIVE_ADMIN_FORM_KEYS = new Set(['businessSetup','vehicle','driver','compliance','maintenance','loan','settlement','driverTarget','breakEvenInputs','trafficChallan'])
 // Legacy stores remain mapped for read-only relationship checks and backup compatibility.
-const FORM_STORE = Object.freeze({ businessSetup: 'settings', vehicle: 'vehicles', driver: 'drivers', compliance: 'compliance_records', maintenance: 'maintenance_records', loan: 'loans' })
+const FORM_STORE = Object.freeze({ businessSetup: 'settings', vehicle: 'vehicles', driver: 'drivers', compliance: 'compliance_records', maintenance: 'maintenance_records', loan: 'loans', settlement: 'settlements', driverTarget: 'driver_targets', breakEvenInputs: 'break_even_inputs', trafficChallan: 'traffic_challans' })
 const isSettingsForm = key => key === 'businessSetup'
 const isDeleted = record => record?.deletedAt || record?.deleted === true
 function storeFor(formKey) { const store = FORM_STORE[formKey]; if (!store) throw new Error(`No canonical store is defined for Admin form: ${formKey}`); return store }
@@ -32,12 +32,29 @@ const relationshipStore = Object.freeze({
   driver: [['vehicleId', 'vehicles']],
   compliance: [['vehicleId', 'vehicles']],
   maintenance: [['vehicleId', 'vehicles']],
+  driverTarget: [['driverId', 'drivers']],
+  trafficChallan: [['vehicleId', 'vehicles']],
 })
 const dependentRecordStores = Object.freeze({
   vehicle: [
     { store: 'drivers', field: 'vehicleId', label: 'driver' },
+    { store: 'traffic_challans', field: 'vehicleId', label: 'traffic challan' },
     { store: 'compliance_records', field: 'vehicleId', label: 'compliance' },
     { store: 'maintenance_records', field: 'vehicleId', label: 'maintenance' },
+  ],
+  driver: [
+    { store: 'driver_targets', field: 'driverId', label: 'driver target' },
+  ],
+  loan: [
+    { store: 'loan_transactions', field: 'loanId', label: 'loan transaction' },
+    { store: 'loan_payments', field: 'loanId', label: 'legacy loan payment' },
+    { store: 'prepayments', field: 'loanId', label: 'legacy loan prepayment' },
+  ],
+  maintenance: [
+    { store: 'settlements', field: 'sourceId', label: 'maintenance payment' },
+  ],
+  compliance: [
+    { store: 'settlements', field: 'sourceId', label: 'compliance payment' },
   ],
 })
 export const AdminRepository = {
@@ -62,6 +79,12 @@ export const AdminRepository = {
           stores.add(relatedStore)
           relationChecks.push({ kind: 'parent', field, store: relatedStore, id: values[field] })
         }
+      }
+      if (formKey === 'settlement') {
+        const relatedStore = values.sourceType === 'Maintenance' ? 'maintenance_records' : values.sourceType === 'Compliance' ? 'compliance_records' : null
+        if (!relatedStore || !values.sourceId) throw new Error('Choose a valid Maintenance or Compliance source record.')
+        stores.add(relatedStore)
+        relationChecks.push({ kind: 'parent', field: 'sourceId', store: relatedStore, id: values.sourceId })
       }
       const tx = db.transaction([...stores], 'readwrite')
       let remaining = relationChecks.length + (existingId ? 1 : 0)

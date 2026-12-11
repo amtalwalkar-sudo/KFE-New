@@ -52,13 +52,13 @@ for (const key of ['businessSetup','vehicle','driver','compliance','maintenance'
   assertHas(definitions, new RegExp('^\\s*'+key+'\\s*:', 'm'), 'Missing Admin form definition: '+key)
 }
 
-assertHas(performanceRepo, /PERFORMANCE_STORES = Object\.freeze\(\['shifts', 'trips', 'fuel_logs', 'settings'\]\)/, 'Basic Performance must read only ride, fuel, and business-boundary facts')
+assertHas(performanceRepo, /'shifts', 'trips', 'fuel_logs', 'settings', 'vehicles', 'drivers'/, 'Performance must read the operational and approved financial facts in one snapshot')
 assertHas(performanceRepo, /filter\(record => record\?\.settingKey === 'businessSetup' && !record\?\.deletedAt/, 'Business boundary must ignore deleted settings')
 assertHas(performanceRepo, /sort\(\(a, b\) => String\(b\.updatedAt/, 'Business boundary must use the latest saved setting')
-assert.doesNotMatch(performanceRepo, /vehicles|drivers|compliance_records|maintenance_records|loan_payments|prepayments|driver_targets|break_even_inputs|settlements/, 'Basic Performance must not read retired planning/finance sources')
+for (const store of ['maintenance_records','loans','loan_payments','prepayments','driver_targets','break_even_inputs','settlements','financial_period_snapshots','traffic_challans']) assert.ok(performanceRepo.includes(`'${store}'`), `Performance snapshot must include ${store}`)
 assertHas(performance, /PerformanceRepository\.getSnapshot\(\)/, 'Basic Performance must read saved canonical records')
 assertHas(performance, /calculateFuelPeriodSummary/, 'Basic Performance must summarize recorded fuel')
-assert.doesNotMatch(performance, /driverTarget|breakEvenInputs|amortization|forecast|provision/i)
+assert.match(performance, /FinancePerformanceService\.getOverview/); assert.doesNotMatch(performance, /deriveFinanceAwarePerformance/)
 
 assert.ok(work.includes("if (action === 'back-start') { startOpen.value = false; return }"), 'Start Shift back/cancel must not submit')
 assert.ok(work.includes("if (action === 'back-cancel') { cancelOpen.value = false; return }"), 'Cancellation back/cancel must not submit')
@@ -75,6 +75,6 @@ console.log('Form Integrity E2E Contract: PASS')
 console.log(JSON.stringify({
   chains: ['Work Start Shift','Trip Fare/Skip','Cancellation','Fuel','End Shift','Admin Source Records'],
   persistence: 'canonical IndexedDB + mutation/audit coupling',
-  downstream: 'Basic Performance summary from saved ride and fuel facts',
+  downstream: 'Performance summaries from one consistent saved operational and financial snapshot',
   status: 'source-level end-to-end wiring verified'
 }))

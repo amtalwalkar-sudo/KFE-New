@@ -79,6 +79,49 @@ export const ADMIN_FORM_DEFINITIONS={
       textarea('notes','Notes',{section:'Additional context'})
     ]
   },
+  settlement:{
+    key:'settlement',title:'Payments',createLabel:'Payment',category:'finance',calculationRole:'authoritative-settlement-record',
+    fields:[
+      select('settlementType','Settlement type',['Payment'],{section:'Payment details',required:true,defaultValue:'Payment'}),
+      select('sourceType','Paying for',['Maintenance','Compliance'],{section:'Payment details',required:true}),
+      select('sourceId','Source record',[],{section:'Payment details',required:true}),
+      date('settledOn','Payment date',{section:'Payment details',required:true}),
+      number('amount','Amount paid',{section:'Payment details',required:true,min:0,exclusiveMin:true,step:0.01}),
+      select('paymentMethod','Payment method',['Cash','Bank transfer','UPI','Card','Cheque','Other'],{section:'Payment reference',defaultValue:'Cash'}),
+      text('referenceNumber','Payment reference',{section:'Payment reference'}),
+      textarea('notes','Notes',{section:'Additional context'})
+    ]
+  },
+  driverTarget:{
+    key:'driverTarget',title:'Driver Monthly Target',createLabel:'Driver Monthly Target',category:'finance',
+    fields:[
+      select('driverId','Driver',[],{section:'Target period',required:true}),
+      date('effectiveFrom','Effective date',{section:'Target period',required:true,help:'Use the first day of the month this target applies to.'}),
+      number('desiredDriverProfit','Monthly surplus above Full-Cost Breakeven',{section:'Target amount',required:true,min:0,step:0.01,help:'This fixed monthly surplus is added to the complete Full-Cost Breakeven. Active days do not reduce the monthly target.'}),
+      select('status','Status',['ACTIVE','INACTIVE'],{section:'Target status',required:true,defaultValue:'ACTIVE'}),
+      textarea('notes','Notes',{section:'Additional context'})
+    ]
+  },
+  breakEvenInputs:{
+    key:'breakEvenInputs',title:'Breakeven Planning Input',createLabel:'Breakeven Planning Input',category:'finance',
+    fields:[
+      date('effectiveFrom','Effective date',{section:'Planning input',required:true}),
+      number('maintenanceProvisionPerKm','Maintenance provision per vehicle km',{section:'Planning input',required:true,min:0,step:0.01,defaultValue:1.6,help:'Approved predictive maintenance provision rate. Actual maintenance invoices remain separate.'}),
+      textarea('notes','Notes',{section:'Additional context'})
+    ]
+  },
+  trafficChallan:{
+    key:'trafficChallan',title:'Traffic Challan',createLabel:'Traffic Challan',category:'finance',
+    fields:[
+      select('vehicleId','Vehicle',[],{section:'Challan details',required:true}),
+      date('effectiveDate','Challan date',{section:'Challan details',required:true,help:'The business date used for Full-Cost reporting.'}),
+      text('challanReference','Reference number',{section:'Challan details'}),
+      text('description','Reason / description',{section:'Challan details',required:true,wide:true}),
+      number('amount','Amount',{section:'Challan details',required:true,min:0,exclusiveMin:true,step:0.01}),
+      select('status','Status',['Open','Paid','Disputed'],{section:'Status',required:true,defaultValue:'Open'}),
+      textarea('notes','Notes',{section:'Additional context'})
+    ]
+  },
 };
 export const ADMIN_FORM_KEYS=Object.keys(ADMIN_FORM_DEFINITIONS);
 export function getAdminFormDefinition(formKey){return ADMIN_FORM_DEFINITIONS[formKey]??null;}

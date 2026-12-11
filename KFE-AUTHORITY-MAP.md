@@ -19,7 +19,7 @@ KFE contains only these product capabilities:
 
 1. Ride and shift workflow. Shift start/end and driver setup are owned by the PWA main app; the native Android overlay handles ride actions during an active shift.
 2. Timeline: read-only ride and fuel history, including the four offline-capable event-time GPS snapshots; locality resolution is user-initiated only through explicit pull-to-refresh, limited to eligible events within seven days, and successful names are permanently saved in PWA storage.
-3. Basic Performance: recorded shift revenue, completed rides, cancellation fees, recorded fuel spending, fuel cost/km from valid consecutive full-tank odometer readings, and income after fuel. Income after fuel includes cancellation fees. Do not add forecasts, targets, break-even models, provisions, profitability models, or unrelated financial calculations.
+3. Performance: recorded operational metrics plus separate Operating Breakeven, Full-Cost Breakeven and Driver Target outputs. Operating Breakeven excludes traffic challans; Full-Cost Breakeven includes them. Driver Target is actual complete Full-Cost Breakeven plus a fixed monthly surplus; active days affect classification/averages only and do not prorate the monthly target. Preserve the approved actual/provision/recovery distinctions and effective-date rules. Do not add unapproved forecasts or unrelated financial models.
 4. Basic Admin: the existing essential forms and their saved records. Forms store source data; they must not grow into a separate calculations or planning product.
 5. Capacitor + PWA: the PWA owns shared UI and workflows; Capacitor/native Android owns Android-specific capabilities, including the ride overlay and native GPS collection.
 
@@ -33,6 +33,8 @@ Anything outside these five capabilities is out of product scope. Do not restore
 | Business meaning and business rules | KFE_BUSINESS_RULES_REGISTER.md | Rule meaning, invariants, business semantics |
 | Architecture / ownership / layer boundaries | docs/KFE-ARCHITECTURE-CONTRACT.md | Responsibility and implementation boundaries |
 | Canonical domain/data model | docs/KFE-CANONICAL-DATA-CONTRACT.md | Entities, fields, relationships, source-of-truth data |
+| Calculation formulas/dependencies | docs/KFE-CALCULATION-SPECIFICATION.md | Calculation definitions, component inclusion/exclusion and evidence semantics |
+| Calculation source ownership | docs/CALCULATION-AUTHORITY-MATRIX.md | Canonical source and failure ownership by calculation component |
 | Operational lifecycle/state machine | docs/KFE-OPERATIONAL-LIFECYCLE-CONTRACT.md | Shift/trip/cancellation and end-shift transitions across surfaces |
 | PWA UI / shell / presentation boundary | docs/UI-UX-SHELL-CONTRACT.md | Visual and presentation architecture |
 | Work cockpit presentation | KFE_WORK_COCKPIT_BASELINE.md | Work-specific presentation of the canonical lifecycle |
@@ -44,7 +46,8 @@ Anything outside these five capabilities is out of product scope. Do not restore
 
 ## 3. Supporting documents — not competing authorities
 
-### Current UI and basic Performance evidence
+### Current UI and financial Performance evidence
+- docs/ACCEPTANCE_MATRIX.md and docs/PHASE_3_FINANCIAL_CLOSEOUT.md — supporting acceptance inventory and Phase 3 closeout evidence; neither creates a business rule or calculation authority.
 - docs/ADMIN-ARCHITECTURE-AUDIT-2026-10-31.md — Admin implementation audit evidence; subordinate to the architecture and universal form contracts.
 - docs/ADMIN-EXTENSIBILITY-AND-STABILITY-CONTRACT.md — current Admin source-form and stability mechanics; does not authorize new workflows.
 - docs/KFE-WHOLE-APP-ARCHITECTURE-AUDIT-2026-10-31.md — whole-app implementation audit evidence; does not create new product scope.

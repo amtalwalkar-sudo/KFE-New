@@ -37,7 +37,7 @@ assert.equal(trip.revenue, 327)
 assert.equal(fuel.odometer, 1200); assert.equal(fuel.amount, 820); assert.equal(fuel.quantityKg, 10); assert.equal(fuel.capturedAt, '2026-09-10T18:00:00+05:30')
 assert.match(normalization, /normalizeShiftInput/); assert.match(normalization, /normalizeTripInput/); assert.match(normalization, /normalizeFuelInput/)
 
-assert.deepEqual(ADMIN_FORM_KEYS, ['businessSetup','vehicle','driver','compliance','maintenance','loan'])
+assert.deepEqual(ADMIN_FORM_KEYS, ['businessSetup','vehicle','driver','compliance','maintenance','loan','settlement','driverTarget','breakEvenInputs','trafficChallan'])
 for (const key of ADMIN_FORM_KEYS) {
   const definition = getAdminFormDefinition(key)
   assert.ok(definition?.fields?.length, `${key} must retain its basic source form`)
@@ -64,23 +64,27 @@ assert.doesNotMatch(indexedDB, /createSimpleStore\(db, 'driver_collected_data'/)
 assert.match(indexedDB, /for \(const retiredStore of RETIRED_CANONICAL_STORES\)/)
 assert.match(indexedDB, /db\.deleteObjectStore\(retiredStore\)/)
 assert.match(canonicalDatabase, /RETIRED_CANONICAL_STORES/)
-for (const retired of ['odoGaps','days','movement_artifacts','loan_payments','prepayments','driver_targets','break_even_inputs','settlements','financial_period_snapshots','driver_collected_data','admin_records','financial_inputs']) {
+for (const retired of ['odoGaps','days','movement_artifacts','driver_collected_data','admin_records','financial_inputs']) {
   assert.match(canonicalDatabase, new RegExp(`'${retired}'`), `${retired} must be explicitly listed as retired.`)
   assert.doesNotMatch(indexedDB, new RegExp(`createSimpleStore\\(db, '${retired}'`), `${retired} must not be recreated.`)
 }
+for (const active of ['driver_targets','break_even_inputs','loan_payments','prepayments','settlements','financial_period_snapshots','traffic_challans']) {
+  assert.ok(CANONICAL_BACKUP_STORES.includes(active), active + ' must be included in canonical backups.')
+}
 assert.equal(CANONICAL_BACKUP_STORES.includes('driver_collected_data'), false)
-assert.equal(BACKUP_FORMAT_VERSION, 7)
+assert.equal(BACKUP_FORMAT_VERSION, 8)
 assert.match(backupSource, /backup\.formatVersion < BACKUP_FORMAT_VERSION/)
 assert.match(backupSource, /new Set\(RETIRED_CANONICAL_STORES\)/)
-assert.match(dataContract, /retired store payloads are discarded/)
+assert.match(dataContract, /forward schema migration/)
 assert.match(dataContract, /Hard deletion of canonical business records requires an explicit data-destruction action/)
 assert.doesNotMatch(dataContract, /deriveAuthoritativeBreakEven|Driver Target domain owns|monthly break-even result/)
 
 const legacyStores = ['shifts','fuel_logs','odoGaps','pending_mutations','days','trips','gps_snapshots','movement_artifacts','vehicles','drivers','compliance_records','maintenance_records','loans','loan_payments','prepayments','driver_targets','break_even_inputs','settings','audit_history']
 const stores = Object.fromEntries([...legacyStores.map(store => [store, []]), ['driver_collected_data', []]])
 const migrated = validateBackup({ format: 'KFE_BACKUP', formatVersion: 2, source: { dbName: 'kanishka_kfe_canonical_db', dbVersion: 9 }, exportedAt: new Date().toISOString(), stores })
-assert.equal(migrated.formatVersion, 7); assert.equal('driver_collected_data' in migrated.stores, false)
-for (const retired of ['days','odoGaps','movement_artifacts','loan_payments','prepayments','driver_targets','break_even_inputs','settlements','financial_period_snapshots']) assert.equal(retired in migrated.stores, false, retired + ' must not survive backup migration.')
+assert.equal(migrated.formatVersion, 8); assert.equal('driver_collected_data' in migrated.stores, false)
+for (const retired of ['days','odoGaps','movement_artifacts','driver_collected_data','admin_records','financial_inputs']) assert.equal(retired in migrated.stores, false, retired + ' must not survive backup migration.')
+for (const active of ['loan_transactions','loan_payments','prepayments','driver_targets','break_even_inputs','settlements','financial_period_snapshots','traffic_challans']) assert.ok(active in migrated.stores, active + ' must remain in the financial backup contract.')
 for (const store of ['days','odoGaps','movement_artifacts']) assert.doesNotMatch(indexedDB, new RegExp(`createSimpleStore\\(db, '${store}'`))
 assert.match(indexedDB, /createObjectStore\('gps_snapshots'/)
 assert.match(indexedDB, /trips\.deleteIndex\('dayId'\)/, 'The retired Trip → Day index must be removed during schema upgrade.')

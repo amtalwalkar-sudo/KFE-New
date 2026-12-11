@@ -18,6 +18,7 @@ for (const path of [
   'src/application/work/workService.js',
   'src/application/timeline/activityTimelineReadService.js',
   'src/application/performance/phaseOnePerformanceService.js',
+  'src/application/performance/financePerformanceService.js',
   'src/application/admin/adminService.js',
   'src/repositories/shiftTripRepository.js',
   'src/repositories/fuelRepository.js',
@@ -30,17 +31,23 @@ for (const path of [
 assert.match(work, /WorkService/)
 assert.match(timeline, /ActivityTimelineReadService/)
 assert.match(performance, /PhaseOnePerformanceService/)
+assert.match(performance, /Operating Breakeven/)
+assert.match(performance, /Full-Cost Breakeven/)
+assert.match(performance, /Driver Monthly Target/)
 assert.match(admin, /AdminService/)
-assert.match(businessRules, /Basic Performance/)
+assert.match(businessRules, /Operating Breakeven/)
+assert.match(businessRules, /Full-Cost Breakeven/)
 assert.match(businessRules, /PICKUP_START/)
 assert.match(businessRules, /within the latest seven days/)
 assert.match(architecture, /Capacitor\/native boundary/)
-assert.match(architecture, /Basic Performance calculation boundary/)
+assert.match(architecture, /Financial calculation boundary/)
 for (const [name, source] of [['Work', work], ['Timeline', timeline], ['Performance', performance], ['Admin', admin]]) {
   assert.doesNotMatch(source, /indexedDB|objectStore\s*\(/, `${name} view must not own persistence`)
 }
-assert.doesNotMatch(admin, /driverTarget|maintenanceRate|prepayment|amortization|break.?even|provision/i, 'Admin must not expose retired calculation workflows')
-assert.doesNotMatch(performance, /forecast|break.?even|provision|amortization|driver target/i, 'Performance must stay within basic recorded-data scope')
+assert.match(admin, /AdminService/, 'Admin source forms must use the canonical Admin application service.')
+assert.match(performance, /Operating Breakeven|Operating breakeven/, 'Performance must expose Operating Breakeven.')
+assert.match(performance, /Full-Cost Breakeven|Full-Cost breakeven/, 'Performance must expose Full-Cost Breakeven.')
+assert.match(performance, /Driver Target|Driver target/, 'Performance must expose the approved Driver Target.')
 
 assert.match(timelineRead, /LocalityRepository\.forSnapshotIds/)
 assert.doesNotMatch(timelineRead, /resolveLocationName|fetch\s*\(|reverseGeocod/)

@@ -75,10 +75,10 @@ assert.match(router, /path: '\/timeline'/, 'Timeline is an active route and must
 assert.match(router, /path: '\/performance'/, 'Performance is an active route and must remain in the route inventory')
 assert.match(router, /path: '\/admin'/, 'Admin is an active route and must remain in the route inventory')
 assert.doesNotMatch(router, /VehicleModuleView|MaintenanceModuleView|LoanModuleView|ComplianceModuleView|KfeFinancialModuleView/, 'Secondary legacy module components are not direct routes in the current PWA router')
-assert.match(performanceRepo, /PERFORMANCE_STORES = Object\.freeze\(\['shifts', 'trips', 'fuel_logs', 'settings'\]\)/, 'Basic Performance must read only rides, fuel, and business-start boundary facts')
+assert.match(performanceRepo, /'shifts', 'trips', 'fuel_logs', 'settings', 'vehicles', 'drivers'/, 'Performance must use one snapshot containing operational and approved financial source facts')
 assert.match(performanceService, /PerformanceRepository\.getSnapshot\(\)/, 'Basic Performance must read saved canonical records')
 assert.match(performanceService, /calculateFuelPeriodSummary/, 'Basic Performance must summarize saved fuel facts')
-assert.doesNotMatch(performanceService, /driverTarget|breakEvenInputs|amortization|forecast|provision/i)
+assert.match(performanceService, /FinancePerformanceService\.getOverview/); assert.doesNotMatch(performanceService, /deriveFinanceAwarePerformance/)
 
 console.log('PWA Form Save-Path Regression Contract: PASS')
 console.log(JSON.stringify({adminForms:adminKeys,workForms:['shift start','trip details/fare','cancellation','fuel','odometer-only end shift'],otherForms:['first-run basic setup','cloud backup setup','settings backup/restore/reset','Admin backup/restore'],status:'source-level save-path and consumer checks passed'}))
