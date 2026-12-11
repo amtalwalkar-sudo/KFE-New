@@ -2,9 +2,9 @@ import { initializeCanonicalStorage, notifyCanonicalDataChanged } from '../utils
 import { generateUUID } from '../utils/uuid.js'
 import { writeMutationAndAudit } from './mutationRepository.js'
 
-const ACTIVE_ADMIN_FORM_KEYS = new Set(['businessSetup','vehicle','driver','compliance','maintenance','loan'])
+const ACTIVE_ADMIN_FORM_KEYS = new Set(['businessSetup','vehicle','driver','compliance','maintenance','loan','driverTarget','breakEvenInputs','trafficChallan'])
 // Legacy stores remain mapped for read-only relationship checks and backup compatibility.
-const FORM_STORE = Object.freeze({ businessSetup: 'settings', vehicle: 'vehicles', driver: 'drivers', compliance: 'compliance_records', maintenance: 'maintenance_records', loan: 'loans' })
+const FORM_STORE = Object.freeze({ businessSetup: 'settings', vehicle: 'vehicles', driver: 'drivers', compliance: 'compliance_records', maintenance: 'maintenance_records', loan: 'loans', driverTarget: 'driver_targets', breakEvenInputs: 'break_even_inputs', trafficChallan: 'traffic_challans' })
 const isSettingsForm = key => key === 'businessSetup'
 const isDeleted = record => record?.deletedAt || record?.deleted === true
 function storeFor(formKey) { const store = FORM_STORE[formKey]; if (!store) throw new Error(`No canonical store is defined for Admin form: ${formKey}`); return store }
@@ -32,12 +32,18 @@ const relationshipStore = Object.freeze({
   driver: [['vehicleId', 'vehicles']],
   compliance: [['vehicleId', 'vehicles']],
   maintenance: [['vehicleId', 'vehicles']],
+  driverTarget: [['driverId', 'drivers']],
+  trafficChallan: [['vehicleId', 'vehicles']],
 })
 const dependentRecordStores = Object.freeze({
   vehicle: [
     { store: 'drivers', field: 'vehicleId', label: 'driver' },
+    { store: 'traffic_challans', field: 'vehicleId', label: 'traffic challan' },
     { store: 'compliance_records', field: 'vehicleId', label: 'compliance' },
     { store: 'maintenance_records', field: 'vehicleId', label: 'maintenance' },
+  ],
+  driver: [
+    { store: 'driver_targets', field: 'driverId', label: 'driver target' },
   ],
 })
 export const AdminRepository = {
