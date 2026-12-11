@@ -146,10 +146,10 @@ assert.deepEqual(normalized.readEvidence, rawSnapshot.readEvidence)
 assert.equal(normalized.trafficChallans[0].amount, 500)
 const normalizedLoan = normalizeCalculationSnapshot({ loanTransactions: [
   { id: 'emi-1', loanId: 'loan-1', type: 'EMI_PAYMENT', paymentDate: '2026-12-05', amount: 10000, status: 'CONFIRMED' },
-  { id: 'pre-1', loanId: 'loan-1', type: 'PREPAYMENT', paymentDate: '2026-12-06', amount: 5000, status: 'CONFIRMED' },
+  { id: 'pre-1', loanId: 'loan-1', type: 'PREPAYMENT', paymentDate: '2026-01-15', amount: 5000, status: 'CONFIRMED' },
 ] })
 assert.equal(normalizedLoan.loanPayments[0].paidOn, '2026-12-05')
-assert.equal(normalizedLoan.prepayments[0].paidOn, '2026-12-06')
+assert.equal(normalizedLoan.prepayments[0].paidOn, '2026-01-15')
 const loanPosition = deriveLoanPosition({ loan: { id: 'loan-1', principal: 120000, tenureMonths: 12, startDate: '2026-01-01', annualInterestRatePercent: 12 }, payments: [], prepayments: normalizedLoan.prepayments, asOf: '2026-12-31' })
 assert.equal(loanPosition.available, true)
 assert.equal(loanPosition.schedule[0].prepaymentApplied, 5000, 'Confirmed canonical PREPAYMENT transactions must affect the loan schedule.')
