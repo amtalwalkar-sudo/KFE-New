@@ -4,6 +4,7 @@ import { deriveBreakevenOutputs } from '../domain/performance/breakevenOutputs.j
 import { deriveActiveDayEvidence, deriveAuthoritativeDriverTarget } from '../domain/performance/driverTarget.js'
 import { istOperationalDateKey } from '../domain/time/ist.js'
 import { normalizeCalculationSnapshot } from '../application/performance/normalizeCalculationSnapshot.js'
+import { deriveLoanPosition } from '../domain/finance/loanEngine.js'
 
 const operatingResult = {
   available: true,
@@ -143,6 +144,15 @@ const normalized = normalizeCalculationSnapshot(rawSnapshot)
 assert.equal(normalized.asOf, rawSnapshot.asOf)
 assert.deepEqual(normalized.readEvidence, rawSnapshot.readEvidence)
 assert.equal(normalized.trafficChallans[0].amount, 500)
+const normalizedLoan = normalizeCalculationSnapshot({ loanTransactions: [
+  { id: 'emi-1', loanId: 'loan-1', type: 'EMI_PAYMENT', paymentDate: '2026-12-05', amount: 10000, status: 'CONFIRMED' },
+  { id: 'pre-1', loanId: 'loan-1', type: 'PREPAYMENT', paymentDate: '2026-12-06', amount: 5000, status: 'CONFIRMED' },
+] })
+assert.equal(normalizedLoan.loanPayments[0].paidOn, '2026-12-05')
+assert.equal(normalizedLoan.prepayments[0].paidOn, '2026-12-06')
+const loanPosition = deriveLoanPosition({ loan: { id: 'loan-1', principal: 120000, tenureMonths: 12, startDate: '2026-01-01', annualInterestRatePercent: 12 }, payments: [], prepayments: normalizedLoan.prepayments, asOf: '2026-12-31' })
+assert.equal(loanPosition.available, true)
+assert.equal(loanPosition.schedule[0].prepaymentApplied, 5000, 'Confirmed canonical PREPAYMENT transactions must affect the loan schedule.')
 
 const repositorySource = await readFile(new URL('../repositories/performanceRepository.js', import.meta.url), 'utf8')
 assert.match(repositorySource, /const asOf = new Date\(\)\.toISOString\(\)/)
