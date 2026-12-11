@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { ADMIN_FORM_KEYS, getAdminFormDefinition } from '../application/admin/adminFormDefinitions.js'
+import { ADMIN_NAVIGATION_ITEMS } from '../presentation/admin/adminNavigation.js'
 import { validateAdminForm } from '../application/admin/universalFormRules.js'
 
 const admin = fs.readFileSync('src/views/AdminView.vue', 'utf8')
@@ -26,6 +27,7 @@ assert.match(form, /@input="changed\(field, \$event\.target\.value\)"/)
 assert.match(form, /function inputType\(field\)/)
 assert.match(form, /source-form-section/)
 assert.match(form, /aria-label="Admin source record entry"/)
-assert.match(admin, /Driver Monthly Target/); assert.match(admin, /Breakeven Planning/); assert.match(admin, /Loan Prepayment/); assert.doesNotMatch(admin, /\{\{\s*record\.id\s*\}\}/)
+for (const title of ['Driver Monthly Target','Breakeven Planning','Loan Prepayment']) assert.ok(ADMIN_NAVIGATION_ITEMS.some(item => item.title === title), `Missing human-readable Admin destination: ${title}`)
+assert.doesNotMatch(admin, /\{\{\s*record\.id\s*\}\}/)
 assert.doesNotMatch(form, /AdminNativeForm/)
 console.log('Basic Admin form field matrix: PASS')
