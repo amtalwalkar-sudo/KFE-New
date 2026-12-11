@@ -21,7 +21,7 @@ import {
 } from '../presentation/admin/adminNavigation.js'
 const selected=ref(null),settingsOpen=ref(false),settingsSelected=ref('backup'),masterSelected=ref(null)
 const adminSearch=ref(''),recordSearch=ref('')
-const records=ref([]),all=ref({vehicle:[],driver:[],loan:[],compliance:[],maintenance:[]})
+const records=ref([]),all=ref({vehicle:[],driver:[],loan:[],compliance:[],maintenance:[],driverTarget:[],breakEvenInputs:[],trafficChallan:[]})
 const loading=ref(false),saving=ref(false),error=ref(''),notice=ref('')
 let loadGeneration = 0
 const formOpen=ref(false),editing=ref(null),draft=ref({}),formErrors=ref({})
@@ -67,7 +67,7 @@ async function clearFormDraft(identity) {
 const money=v=>v===null||v===undefined||v===''?'—':Number.isFinite(Number(v))?'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2}):'—'
 const loanEmi = record => LoanCalculationService.monthlyEmi(record?.values || record || {})
 const clone=v=>structuredClone(toRaw(v))
-function label(key,record){const v=record?.values||record||{};if(key==='businessSetup')return v.businessStartDate ? `Business start · ${v.businessStartDate}` : 'Business Setup';if(key==='vehicle')return [v.registrationNumber,v.make,v.model].filter(Boolean).join(' · ')||record?.id;if(key==='driver')return v.name||record?.id;if(key==='loan')return [v.lender,v.accountReference].filter(Boolean).join(' · ')||record?.id;if(key==='compliance')return v.complianceType||record?.id;if(key==='maintenance')return v.maintenanceType||record?.id;return record?.id||'—'}
+function label(key,record){const v=record?.values||record||{};if(key==='businessSetup')return v.businessStartDate ? `Business start · ${v.businessStartDate}` : 'Business Setup';if(key==='vehicle')return [v.registrationNumber,v.make,v.model].filter(Boolean).join(' · ')||record?.id;if(key==='driver')return v.name||record?.id;if(key==='loan')return [v.lender,v.accountReference].filter(Boolean).join(' · ')||record?.id;if(key==='compliance')return v.complianceType||record?.id;if(key==='maintenance')return v.maintenanceType||'Maintenance record';if(key==='driverTarget')return [label('driver',all.value.driver.find(x=>x.id===v.driverId)),v.effectiveFrom].filter(Boolean).join(' · ')||'Driver monthly target';if(key==='breakEvenInputs')return v.effectiveFrom?('Breakeven input · '+v.effectiveFrom):'Breakeven planning input';if(key==='trafficChallan')return [v.effectiveDate,v.description,v.amount==null?null:money(v.amount)].filter(Boolean).join(' · ')||'Traffic challan';return 'Saved record'}
 const currentItem=computed(()=>items.find(x=>x.key===selected.value)||null)
 const masterMode=computed(()=>['vehicle','driver','compliance'].includes(selected.value))
 const masterRecord=computed(()=>masterSelected.value?records.value.find(x=>x.id===masterSelected.value)||null:null)
