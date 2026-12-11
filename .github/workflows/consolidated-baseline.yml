@@ -81,7 +81,7 @@ jobs:
               app_changed=true
             fi
             case "$file" in
-              android/*|capacitor.config.*|package.json|package-lock.json|vite.config.*|tools/android-*|.github/workflows/*)
+              android/*|capacitor.config.*|package.json|package-lock.json|vite.config.*|tools/android-*|.github/workflows/*|src/application/performance/*|src/domain/performance/*|src/domain/finance/*|src/application/admin/*|src/repositories/performanceRepository.js|src/repositories/loanRepaymentRepository.js|src/repositories/adminRepository.js|src/views/PerformanceView.vue|src/views/AdminView.vue|src/components/admin/LoanManagementPanel.vue|src/components/admin/loan-management.css|src/utils/indexedDB.js|src/application/backup/*)
                 android_changed=true
                 ;;
             esac
