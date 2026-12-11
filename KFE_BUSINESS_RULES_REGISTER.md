@@ -760,3 +760,6 @@ These are not competing authorities: the register defines the rule; the calculat
 - `docs/KFE-FINANCE-FREEZE-2026-09-17.md` — frozen finance implementation supplement; business meaning remains in the register and arithmetic authority remains in the calculation specification.
 - Driver-target audit/boundary documents — audit/implementation evidence; they do not replace BR IDs or the canonical calculation specification.
 - `KFE_BUSINESS_RULES_AUDIT.md`, `KFE_BUSINESS_RULES_REAUDIT_PHASE3.md`, and `KFE_BUSINESS_RULE_DEFECTS.md` — audit/history/defect evidence, not rule authorities.
+
+
+Timeline locality behavior: No automatic connectivity polling, locality retry loop, background locality refresh or implicit provider lookup is permitted. Locality resolution remains a deliberate user-initiated refresh for eligible event snapshots within the latest seven days.
