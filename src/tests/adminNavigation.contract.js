@@ -35,7 +35,7 @@ assert.deepEqual(ADMIN_NAVIGATION_ITEMS.map(({ key, category, title }) => ({ key
 ])
 assert.equal(ADMIN_NAVIGATION_ITEMS.length, 15)
 assert.equal(new Set(ADMIN_NAVIGATION_ITEMS.map(item => item.key)).size, 15)
-assert.equal(ADMIN_NAVIGATION_ITEMS.some(item => /ledger|prepayment/i.test(item.title)), false)
+assert.equal(ADMIN_NAVIGATION_ITEMS.some(item => /ledger/i.test(item.title)), false)
 assert.deepEqual(ADMIN_SETTINGS_MENU.map(item => item.key), ['backup', 'application', 'reset'])
 assert.deepEqual(
   ['settingsBackup', 'settingsApplication', 'settingsReset'].map(getAdminSettingsKey),
@@ -105,7 +105,7 @@ assert.ok(adminViewSource.includes('kfe:shell-scroll-top'), 'Admin must emit a s
 assert.ok(shellSource.includes('kfe:shell-scroll-top'), 'Shared shell must own the viewport reset operation')
 assert.equal(adminViewSource.includes("document.querySelector('.content-scroll-area')"), false, 'Admin must not query shell-owned DOM')
 
-console.log('Admin navigation contract: PASS — approved four categories/nine entries and settings routing are fixed.')
+console.log('Admin navigation contract: PASS — approved four categories, financial source forms and settings routing are fixed.')
 
 const adminShell = await readFile(new URL('../components/admin/AdminShell.vue', import.meta.url), 'utf8')
 assert.doesNotMatch(adminShell, /settings-icon-button|toggle-settings|aria-label="Toggle Admin settings"/,
