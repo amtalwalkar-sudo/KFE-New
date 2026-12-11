@@ -51,7 +51,7 @@ async function saveTransactionCorrection() {
   if (!selectedLoan.value || !editingTransaction.value || loading.value) return
   loading.value = true; error.value = ''; message.value = ''
   try {
-    await LoanRepaymentRepository.update(selectedLoan.value, editingTransaction.value.id, { paymentDate: editPaymentDate.value, amount: Number(editPaymentAmount.value) })
+    await LoanRepaymentRepository.update(selectedLoan.value, editingTransaction.value.id, { paymentDate: editPaymentDate.value, amount: Number(editPaymentAmount.value), expectedUpdatedAt: editingTransaction.value.updatedAt })
     message.value = 'Loan payment corrected.'
     cancelTransactionCorrection()
     transactions.value = await LoanRepaymentRepository.list(selectedId.value)
@@ -132,10 +132,10 @@ async function recordEmi() {
     <section class="loan-panel">
       <header><div><span class="loan-kicker">HISTORY</span><h2>Payment records</h2><p>Confirmed EMI and prepayment entries for this loan.</p></div></header>
       <div v-if="loading" class="loan-empty">Loading payment history…</div><div v-else-if="transactions.length" class="loan-history"><article v-for="item in transactions" :key="item.id"><div><strong>{{ item.type === 'PREPAYMENT' ? 'Prepayment' : 'EMI payment · #' + item.installment }}</strong><small>Paid {{ item.paymentDate }}<template v-if="item.dueDate"> · Due {{ item.dueDate }}</template></small></div><strong>{{ money(item.amount) }}</strong></article></div><div v-else class="loan-empty">No payments recorded yet.</div>
-      <form v-if="editingTransaction" class="loan-payment-correction" @submit.prevent="saveTransactionCorrection">
+      <form v-if="editingTransaction" class="loan-payment-correction loan-panel" @submit.prevent="saveTransactionCorrection">
         <h3>Correct payment details</h3>
-        <label class="loan-field"><span>Payment date</span><input v-model="editPaymentDate" type="date" required></label>
-        <label class="loan-field"><span>Amount paid (₹)</span><input v-model="editPaymentAmount" type="number" min="0.01" step="0.01" required></label>
+        <div class="loan-fields"><label class="loan-field"><span>Payment date</span><input v-model="editPaymentDate" type="date" required></label>
+        <label class="loan-field"><span>Amount paid (₹)</span><input v-model="editPaymentAmount" type="number" min="0.01" step="0.01" required></label></div>
         <div class="loan-confirm-actions"><button class="loan-secondary" type="button" :disabled="loading" @click="cancelTransactionCorrection">Cancel correction</button><button class="loan-primary" type="submit" :disabled="loading">Save correction</button></div>
       </form>
     </section>
