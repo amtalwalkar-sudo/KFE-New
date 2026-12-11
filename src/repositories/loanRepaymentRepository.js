@@ -78,6 +78,7 @@ export const LoanRepaymentRepository = Object.freeze({
         committed = true
         if (currentLoan.deleted || currentLoan.deletedAt) { fail(new Error('This loan no longer exists. Refresh the loan list and retry.')); return }
         if (currentRecord.loanId !== loan.id || currentRecord.status !== 'CONFIRMED') { fail(new Error('This payment can no longer be corrected. Refresh the loan history.')); return }
+        if (changes.expectedUpdatedAt && String(currentRecord.updatedAt || '') !== String(changes.expectedUpdatedAt)) { fail(new Error('This payment changed after the correction form was opened. Refresh the loan history before trying again.')); return }
         if (currentRecord.type === 'EMI_PAYMENT' && historyRows.some(item => item.id !== transactionId && item.type === 'EMI_PAYMENT' && Number(item.installment) === Number(currentRecord.installment))) { fail(new Error('Another confirmed payment already uses this EMI instalment.')); return }
         if (currentRecord.type === 'PREPAYMENT') {
           const principal = Number(currentLoan.values?.principal ?? currentLoan.principal ?? 0)
