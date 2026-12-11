@@ -6,7 +6,7 @@ const admin = read('src/views/AdminView.vue')
 const form = read('src/components/admin/AdminSourceForm.vue')
 const css = read('src/styles/kfe-ui.css')
 
-assert.doesNotMatch(admin, /driverTarget|maintenanceRate|prepayment|amortization|break.?even|provision/i, 'Admin must not render retired calculation workflows')
+assert.match(admin, /Driver Monthly Target/); assert.match(admin, /Breakeven Planning/); assert.match(admin, /Loan Prepayment/); assert.doesNotMatch(admin, /\{\{\s*record\.id\s*\}\}/, 'Admin must not display internal record IDs.')
 assert.ok(admin.includes('role="alert" aria-live="assertive"'))
 assert.ok(admin.includes('role="status" aria-live="polite"'))
 assert.ok(admin.includes('aria-labelledby="admin-detail-title"'))
