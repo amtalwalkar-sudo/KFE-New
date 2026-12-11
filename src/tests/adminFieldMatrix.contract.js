@@ -5,7 +5,7 @@ import { validateAdminForm } from '../application/admin/universalFormRules.js'
 
 const admin = fs.readFileSync('src/views/AdminView.vue', 'utf8')
 const form = fs.readFileSync('src/components/admin/AdminSourceForm.vue', 'utf8')
-const expected = ['businessSetup','vehicle','driver','compliance','maintenance','loan']
+const expected = ['businessSetup','vehicle','driver','compliance','maintenance','loan','loanPayment','prepayment','settlement','driverTarget','breakEvenInputs','trafficChallan']
 assert.deepEqual(ADMIN_FORM_KEYS, expected)
 for (const key of expected) {
   const definition = getAdminFormDefinition(key)
@@ -26,6 +26,6 @@ assert.match(form, /@input="changed\(field, \$event\.target\.value\)"/)
 assert.match(form, /function inputType\(field\)/)
 assert.match(form, /source-form-section/)
 assert.match(form, /aria-label="Admin source record entry"/)
-assert.doesNotMatch(admin, /AdminReadModelService|PerformanceService|driverTarget|maintenanceRate|prepayment|amortization|break.?even|provision/i)
+assert.match(admin, /Driver Monthly Target/); assert.match(admin, /Breakeven Planning/); assert.match(admin, /Loan Prepayment/); assert.doesNotMatch(admin, /\{\{\s*record\.id\s*\}\}/)
 assert.doesNotMatch(form, /AdminNativeForm/)
 console.log('Basic Admin form field matrix: PASS')
