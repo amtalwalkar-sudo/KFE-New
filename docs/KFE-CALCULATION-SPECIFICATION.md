@@ -424,3 +424,8 @@ This document is the **sole human-readable arithmetic/calculation authority** fo
 The former `docs/CURRENT-BUSINESS-CALCULATION-AUTHORITY.md` is **superseded and must not be used as a parallel calculation authority**. Its valid calculation-map content is represented here or in the business-rule register. Its conflicting/older formulas are intentionally not carried forward.
 
 Supporting calculation documents may explain, audit, freeze, or evidence a specific area, but they must not define a competing formula or authority. Where a supporting document needs a permanent formula change, amend this specification and the relevant BR rule through the governed change path rather than creating a second authority.
+
+
+### Fuel history boundary
+
+The current Fuel rate may use valid saved full-tank intervals in the active rolling window. This does not authorize historical Fuel backfill, synthetic fills, or inferred historical readings; historical maturation/backfill remains deferred.
