@@ -135,6 +135,18 @@ try{
   await page.locator('.source-field-error').first().waitFor({state:'visible'})
   assert(await page.getByLabel('Reason / description').inputValue()==='Phase 3 acceptance challan','Validation must preserve the entered challan description.')
   await fillAdminFields({'Amount':'500'})
+  await page.evaluate(()=>{
+    window.__kfeOriginalIdbTransaction = IDBDatabase.prototype.transaction
+    IDBDatabase.prototype.transaction = function(stores,mode,options) {
+      const names = Array.isArray(stores) ? stores : [stores]
+      if (mode === 'readwrite' && names.includes('traffic_challans')) throw new Error('Simulated temporary storage failure')
+      return window.__kfeOriginalIdbTransaction.call(this,stores,mode,options)
+    }
+  })
+  await page.getByRole('button',{name:/Save record/}).click()
+  await page.getByText('Simulated temporary storage failure',{exact:false}).waitFor({state:'visible',timeout:10000})
+  assert(await page.getByLabel('Amount').inputValue()==='500','A recoverable persistence failure must retain the entered amount.')
+  await page.evaluate(()=>{if(window.__kfeOriginalIdbTransaction)IDBDatabase.prototype.transaction=window.__kfeOriginalIdbTransaction})
   await page.getByRole('button',{name:/Save record/}).click()
   await page.getByText('Record created.',{exact:true}).waitFor({state:'visible',timeout:15000})
   await page.getByRole('button',{name:/^Edit /}).first().click()
