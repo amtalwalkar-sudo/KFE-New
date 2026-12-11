@@ -17,7 +17,7 @@ A requirement is conformant only when it has a canonical owner, an implementatio
 | 4 | Complete Work state machine | Deterministic Golden Ride across PWA and native adapter paths | CI |
 | 5 | Interruption/recovery | Durable native action journal, atomic native canonical commits, complete paginated native reads, PWA synchronization/acknowledgement and reload recovery | CI + emulator |
 | 6 | Identity invariants | Stable Shift/Trip/snapshot IDs, idempotency keys, stale-command rejection and fare/cancellation association | CI + emulator |
-| 7 | Calculation convergence | Fuel quantity/period cost per km, Performance totals, PWA/native revenue-projection parity, and the pure fixed-rate monthly Loan EMI calculation | CI |
+| 7 | Calculation convergence | Current full-tank Fuel rate, Operating Breakeven, Full-Cost Breakeven with challan separation, fixed-surplus Driver Target, 04:00 active-day evidence, source-failure propagation, PWA/native parity and loan transaction effects | CI + rendered UI evidence |
 | 8 | Requirement → implementation → test → evidence coverage | This matrix and executable coverage assertions | CI |
 | 9 | Proof levels are separated | Repository, emulator and physical-device evidence explicitly tracked | CI/release + device gate |
 | 10 | Golden Ride | Shift start, multiple completed/cancelled rides, fare/skip, fuel entry and PWA shift end | CI + emulator |
@@ -109,3 +109,13 @@ Any uncovered requirement, competing business authority, stale identity path, mi
 ## Evidence record
 
 Retain commit SHA, CI run/jobs, exact APK SHA-256, emulator output, runtime smoke output and physical-device acceptance record.
+
+## Phase 3 financial conformance
+
+The approved financial scope is part of the current product and is tested alongside the operational lifecycle:
+- Operating Breakeven and Full-Cost Breakeven are distinct outputs; challans are excluded from Operating and included in Full-Cost only.
+- Full-Cost reads use one consistent as-of snapshot, isolate independent failures and preserve each component's source reason.
+- Driver Target uses the actual complete Full-Cost result and a fixed monthly surplus. Active-day classification uses Work/Shift plus assigned completed rides and the 04:00 IST operational date; active days do not prorate the monthly target.
+- Loan EMI payments and prepayments use canonical loan_transactions; actual payment dates, corrections and audit history affect the same derived loan position.
+- Admin source forms use explicit effective dates and canonical mutation/audit persistence. Performance and Admin display human-readable labels, never internal store names or record IDs.
+- Browser–Room parity, Maintenance-history independence, historical interval-to-daily-kilometre projection and backup/restore remain explicit acceptance requirements. Historical Fuel backfill remains deferred.
