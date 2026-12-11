@@ -34,8 +34,8 @@ assert.match(service, /await WorkService\.ensureCanonicalReadModel\(\)/, 'Perfor
 assert.ok(service.indexOf('await WorkService.ensureCanonicalReadModel()') < service.indexOf('PerformanceRepository.getSnapshot()'), 'Performance must not calculate from a stale IndexedDB snapshot before native reconciliation.')
 assert.match(readFileSync(new URL('../application/work/workService.js', import.meta.url), 'utf8'), /async ensureCanonicalReadModel\(\) \{ await reconcileCanonicalReads\(\)/, 'Work application service must expose the single native canonical reconciliation use case.')
 assert.match(service, /calculateFuelPeriodSummary/)
-assert.doesNotMatch(service, /deriveCumulativeProvisionBalances|DriverTargetService|deriveOperatingKmForecast|deriveFinanceAwarePerformance|deriveFinancialFactModel/)
-assert.doesNotMatch(view, /provisionBalances|amortization|break-even|forecast|driver target/i)
+assert.match(service, /FinancePerformanceService\.getOverview/); assert.doesNotMatch(service, /deriveFinanceAwarePerformance/)
+assert.match(view, /Operating Breakeven/); assert.match(view, /Full-Cost Breakeven/); assert.match(view, /Driver Monthly Target/); assert.doesNotMatch(view, /\{\{\s*record\.id\s*\}\}/)
 console.log('Basic Performance contract: PASS')
 
 const performanceCss = readFileSync(new URL('../styles/performance.css', import.meta.url), 'utf8')
