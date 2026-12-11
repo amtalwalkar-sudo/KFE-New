@@ -247,7 +247,7 @@ The current operational sequence is owned by the Work/business contracts: PWA sh
 
 Presentation invariants:
 - One Work composition; do not restore a historical Work screen or introduce a parallel/hidden fallback implementation.
-- The shift-state control, current state/time context, and primary action remain semantically identifiable. No retired target/provision/forecast metrics may be restored. Their exact visual placement may be changed as a presentation-only request when the owner and impact checks show isolation.
+- The shift-state control, current state/time context, and primary action remain semantically identifiable. Driver Target and relevant financial status must be shown only where the approved business/read-model contract assigns them; do not revive obsolete placeholder metrics or invent new dashboard content. Their exact visual placement may be changed as a presentation-only request when the owner and impact checks show isolation.
 - Work normal states should fit the viewport without page scroll; only genuinely long dynamic content may use its declared scroll region.
 - Fixed bottom navigation and the primary swipe surface must never overlap or hide required content.
 - The authoritative swipe actions remain exactly **GO TO PICKUP**, **START TRIP**, and **END TRIP** in the applicable workflow state. All use rightward handle drag, deliberate threshold, release-to-commit, safe early release, duplicate protection and the same authoritative command path.
@@ -306,7 +306,7 @@ Every changed surface must record evidence for each applicable row. A non-applic
 | Shell | Header, primary nav, content host, fixed regions | One shell; no duplicated nav/header; no overlap |
 | Work | All applicable operational states | State/context/action remain correct; no workflow change from layout |
 | Timeline | Day/week/month and empty/no-result states | Correct route, period controls and reporting semantics |
-| Performance | Basic recorded-data metrics and period controls | Only recorded revenue, completed rides, cancellation fees, fuel spending, fuel cost/km and income after fuel are shown |
+| Performance | Recorded metrics, Operating Breakeven, Full-Cost Breakeven, Driver Target and period controls | Distinct outputs; correct source/failure state; no ambiguous legacy total; Driver Target uses actual Full-Cost result |
 | Admin | Four navigation categories, six source forms and essential settings/recovery | Fields/actions remain reachable; validation authority unchanged |
 | Theme | Dark Only | No light/auto theme controls or conflicting alternate surfaces |
 | Viewport | Narrow/wide and short/tall viewport | No clipping, unintended page scroll or unreachable control |
@@ -380,3 +380,20 @@ npm run ui:impact -- src/views/Work.vue
 The preflight blocks protected business/persistence/native paths and blocks shared shell, primitive, or global-style changes until the caller explicitly acknowledges the cross-surface review with `--acknowledge-shared-impact`. Pull requests changing UI-owned paths are also checked by `.github/workflows/ui-isolation-gate.yml`; shared-impact acknowledgement in the PR description uses `[ui-impact-reviewed]`. Acknowledgement records a decision; it does not prove isolation or replace visual/E2E evidence.
 
 This is a guardrail, not a mathematical proof that arbitrary CSS or runtime behavior cannot affect other surfaces. The safe guarantee is bounded: changes through a scoped component boundary can be treated as local candidates; shared CSS, shell, theme primitives and native surfaces are explicitly escalated and must pass cross-surface verification. Declarative card-position configuration and screenshot-diff automation remain future work.
+
+
+## 19.1 Driver-facing language and input collection
+
+The driver-facing UI must display human-readable, relevant operational and financial information only.
+
+- Do not expose internal record IDs, database/store names, developer comments, test labels, source-code terminology, debug details, migration identifiers or implementation notes to drivers.
+- Use plain labels, meaningful dates, amounts, units, periods and concise explanations. A technical failure must be translated into a useful message and next action; diagnostic detail belongs in developer/admin diagnostics, not the driver cockpit.
+- Do not show a metric without identifying its meaning and reporting period. Operating Breakeven and Full-Cost Breakeven must be separately named and never presented as one unexplained total.
+- Driver Target must explain the monthly target and achievement in ordinary language; do not expose internal calculation keys or source identifiers.
+- Input forms collect only the facts needed for the current task. Use explicit labels, units, required/optional indication, validation near the field, and a clear save/correct action.
+- Manual source forms require a clearly labelled **Effective date** (business date) when the business rule requires one. Do not silently default it to the record creation date. Display the entered business date separately from the recorded/updated timestamp where that distinction matters.
+- Correction flows must show the existing value and effective date, preserve entered values on validation/persistence failure, and confirm only after authoritative commit. Do not force drivers to understand internal IDs to correct a record.
+- Empty, unavailable, incomplete and failed calculations must be clearly distinguished. Never display a stale or partial value as a current successful total.
+- Screen acceptance must use rendered UI assertions and realistic data for entry, validation, correction, persistence, refresh/reopen and downstream calculation impact.
+
+This section governs presentation only. Business meaning, source dependencies and formulas remain in the business-rule register and domain/application contracts.
