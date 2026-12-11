@@ -4,7 +4,9 @@ import { deriveAuthoritativeBreakEven } from './authoritativeBreakEven.js'
 import { deriveOperatingKmForecast } from './operatingKmForecast.js'
 import { deriveLoanPosition, calculatePreBusinessLoanRecovery, calculatePreBusinessLoanRecoveryForRange } from '../finance/loanEngine.js'
 import { calculateHistoricalMaintenanceRecovery, calculateHistoricalMaintenanceRecoveryForRange } from './performanceEngineV2.js'
-import { istMonthRange, istDateKey } from '../time/ist.js'
+import { istMonthRange, istDateKey, istMonthKey } from '../time/ist.js'
+import { getApplicableDriverTarget, deriveActiveDayEvidence, deriveAuthoritativeDriverTarget } from './driverTarget.js'
+import { calculationEvidence } from './calculationAuthority.js'
 
 const live = records => (records || []).filter(record => !record?.deletedAt && record?.deleted !== true)
 const dateOf = value => { const date = value ? new Date(value) : null; return date && !Number.isNaN(date.getTime()) ? date : null }
@@ -58,6 +60,10 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   const base = deriveOperationalPerformance(snapshot, range, previousPeriod)
   const currentAsOf = asOf(range)
   const previousAsOf = asOf(previousPeriod)
+  const sourceEvidence = snapshot?.readEvidence || {}
+  const readFailed = store => sourceEvidence?.[store]?.status === 'UNAVAILABLE'
+  const readFailureReason = store => sourceEvidence?.[store]?.reason || (store ? 'SOURCE_READ_FAILED' : 'SOURCE_UNAVAILABLE')
+  const loanSourceFailed = ['loans', 'loan_payments', 'prepayments'].some(readFailed)
   const loanRecords = live(snapshot?.loans)
   const paymentRecords = live(snapshot?.loanPayments)
   const prepaymentRecords = live(snapshot?.prepayments)
@@ -66,22 +72,30 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   // Until multi-loan aggregation is defined by the business rules, refuse to
   // report a single-loan result when more than one active loan is in scope.
   const activeLoan = candidateLoans.length === 1 && validCandidateLoans.length === 1 ? validCandidateLoans[0] : null
-  const hasIncompleteActiveLoan = candidateLoans.length > 0 && !activeLoan
+  const hasIncompleteActiveLoan = loanSourceFailed || (candidateLoans.length > 0 && !activeLoan)
   const finance = activeLoan ? deriveLoanPosition({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, asOf: currentAsOf }) : null
   const previousFinance = activeLoan ? deriveLoanPosition({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, asOf: previousAsOf }) : null
   const businessStart = businessStartDate(snapshot)
-  const historicalMaintenanceRecovery = calculateHistoricalMaintenanceRecovery({ vehicles: snapshot?.vehicles || [], businessStartDate: businessStart, asOf: currentAsOf })
-  const preBusinessRecoveryMonthly = finance ? calculatePreBusinessLoanRecovery({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, businessStartDate: businessStart, asOf: currentAsOf }) : hasIncompleteActiveLoan ? NaN : 0
+  const historicalMaintenanceRecovery = readFailed('vehicles') || readFailed('settings') || !live(snapshot?.vehicles).length || !businessStart
+    ? NaN
+    : calculateHistoricalMaintenanceRecovery({ vehicles: snapshot?.vehicles || [], businessStartDate: businessStart, asOf: currentAsOf })
+  const preBusinessRecoveryMonthly = loanSourceFailed || readFailed('settings') || !businessStart
+    ? NaN
+    : finance ? calculatePreBusinessLoanRecovery({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, businessStartDate: businessStart, asOf: currentAsOf }) : hasIncompleteActiveLoan ? NaN : 0
   // Management P/L accrues the scheduled EMI obligation over its covered calendar period,
   // independent of payment status and cash due date. This keeps day/week/month views
   // consistent while ensuring the full obligation is counted once across its period.
-  const currentScheduledEmi = finance?.schedule ? scheduledEmiAccruedForRange(finance.schedule, range) : hasIncompleteActiveLoan ? NaN : 0
+  const currentScheduledEmi = loanSourceFailed ? NaN : finance?.schedule ? scheduledEmiAccruedForRange(finance.schedule, range) : hasIncompleteActiveLoan ? NaN : 0
   // Interest reporting remains tied to the scheduled due date; only the P/L EMI
   // obligation is assigned to its covered period. Do not change interest's
   // existing reporting semantics as a side effect of the P/L correction.
   const currentScheduledInterest = finance?.schedule ? finance.schedule.filter(row => inRange(row.dueDate, range)).reduce((sum, row) => sum + money(row.originalInterestComponent), 0) : 0
-  const preBusinessRecoveryForPeriod = finance ? calculatePreBusinessLoanRecoveryForRange({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, businessStartDate: businessStart, range }) : hasIncompleteActiveLoan ? NaN : 0
-  const historicalMaintenanceRecoveryForPeriod = calculateHistoricalMaintenanceRecoveryForRange({ vehicles: snapshot?.vehicles || [], businessStartDate: businessStart, range: range })
+  const preBusinessRecoveryForPeriod = loanSourceFailed || readFailed('settings') || !businessStart
+    ? NaN
+    : finance ? calculatePreBusinessLoanRecoveryForRange({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, businessStartDate: businessStart, range }) : hasIncompleteActiveLoan ? NaN : 0
+  const historicalMaintenanceRecoveryForPeriod = readFailed('vehicles') || readFailed('settings') || !live(snapshot?.vehicles).length || !businessStart
+    ? NaN
+    : calculateHistoricalMaintenanceRecoveryForRange({ vehicles: snapshot?.vehicles || [], businessStartDate: businessStart, range: range })
   const fullMonthRange = istMonthRange(range?.to) || range
   const breakEvenMonthRange = fullMonthRange
     ? {
@@ -105,19 +119,62 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
     derivePreviousRange(breakEvenEvidenceRange),
   )
   const forecastMonthlyKm = Number(operatingKmForecastForBreakEven?.fullMonthForecastKm)
-  const normalizedMonthlyKm = forecastMonthlyKm
-  const normalizedMonthlyKmSource = Number.isFinite(forecastMonthlyKm)
+  const normalizedMonthlyKm = readFailed('shifts') ? NaN : forecastMonthlyKm
+  const normalizedMonthlyKmSource = readFailed('shifts') ? 'SHIFT_SOURCE_READ_FAILED' : Number.isFinite(forecastMonthlyKm)
     ? 'CALCULATED_OPERATING_KM_FORECAST'
     : 'UNAVAILABLE'
   const monthlyBase = deriveOperationalPerformance(snapshot, breakEvenMonthRange, derivePreviousRange(breakEvenMonthRange))
   const monthAsOf = asOf(breakEvenMonthRange)
   const monthFinance = activeLoan ? deriveLoanPosition({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, asOf: monthAsOf }) : null
   const monthScheduledEmi = hasIncompleteActiveLoan ? NaN : activeLoan && monthFinance ? scheduledEmiAccruedForRange(monthFinance.schedule, breakEvenMonthRange) : activeLoan ? NaN : 0
-  const monthPreBusinessRecovery = monthFinance ? calculatePreBusinessLoanRecoveryForRange({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, businessStartDate: businessStart, range: breakEvenMonthRange }) : hasIncompleteActiveLoan ? NaN : 0
-  const monthHistoricalMaintenanceRecovery = calculateHistoricalMaintenanceRecoveryForRange({ vehicles: snapshot?.vehicles || [], businessStartDate: businessStart, range: breakEvenMonthRange })
-  const breakEven = deriveAuthoritativeBreakEven({ breakEvenInputs: snapshot?.breakEvenInputs || [], range: breakEvenMonthRange, loanScheduledObligation: monthScheduledEmi, loanInputAvailable: !!activeLoan && !hasIncompleteActiveLoan && Number.isFinite(Number(monthScheduledEmi)), loanNotApplicable: candidateLoans.length === 0, preBusinessRecovery: monthPreBusinessRecovery, historicalMaintenanceRecovery: monthHistoricalMaintenanceRecovery, renewalProvision: monthlyBase.renewalProvision, complianceInputAvailable: live(snapshot?.compliance).length > 0, fuelCostPerKm: monthlyEvidenceBase.breakEvenInputs?.fuelCostPerKm ?? monthlyEvidenceBase.fuelCostPerKm, fuelCostPerKmStatus: monthlyEvidenceBase.breakEvenInputs?.fuelEvidence?.status || CALCULATION_STATUS.UNAVAILABLE, vehicleKm: normalizedMonthlyKm, vehicleKmSource: normalizedMonthlyKmSource })
+  const monthPreBusinessRecovery = loanSourceFailed || readFailed('settings') || !businessStart
+    ? NaN
+    : monthFinance ? calculatePreBusinessLoanRecoveryForRange({ loan: activeLoan, payments: paymentRecords, prepayments: prepaymentRecords, businessStartDate: businessStart, range: breakEvenMonthRange }) : hasIncompleteActiveLoan ? NaN : 0
+  const monthHistoricalMaintenanceRecovery = readFailed('vehicles') || readFailed('settings') || !live(snapshot?.vehicles).length || !businessStart
+    ? NaN
+    : calculateHistoricalMaintenanceRecoveryForRange({ vehicles: snapshot?.vehicles || [], businessStartDate: businessStart, range: breakEvenMonthRange })
+  const breakEven = deriveAuthoritativeBreakEven({ breakEvenInputs: snapshot?.breakEvenInputs || [], range: breakEvenMonthRange, loanScheduledObligation: monthScheduledEmi, loanInputAvailable: !!activeLoan && !hasIncompleteActiveLoan && Number.isFinite(Number(monthScheduledEmi)), loanNotApplicable: candidateLoans.length === 0 && !loanSourceFailed, preBusinessRecovery: monthPreBusinessRecovery, historicalMaintenanceRecovery: monthHistoricalMaintenanceRecovery, renewalProvision: readFailed('compliance_records') ? NaN : monthlyBase.renewalProvision, complianceInputAvailable: !readFailed('compliance_records') && live(snapshot?.compliance).length > 0, fuelCostPerKm: monthlyEvidenceBase.breakEvenInputs?.fuelCostPerKm ?? monthlyEvidenceBase.fuelCostPerKm, fuelCostPerKmStatus: monthlyEvidenceBase.breakEvenInputs?.fuelEvidence?.status || CALCULATION_STATUS.UNAVAILABLE, vehicleKm: normalizedMonthlyKm, vehicleKmSource: normalizedMonthlyKmSource })
   // Never surface a partial total as the driver's break-even when loan evidence is incomplete.
-  const monthlyBreakEvenRevenue = hasIncompleteActiveLoan ? NaN : breakEven.available ? breakEven.monthlyBreakEvenRevenue : Number.isFinite(breakEven.indicativeMonthlyBreakEvenRevenue) ? breakEven.indicativeMonthlyBreakEvenRevenue : NaN
+  const operatingAmount = breakEven.available ? breakEven.monthlyBreakEvenRevenue : Number.isFinite(breakEven.indicativeMonthlyBreakEvenRevenue) ? breakEven.indicativeMonthlyBreakEvenRevenue : null
+  const operatingBreakeven = {
+    available: breakEven.available,
+    status: breakEven.status,
+    amount: breakEven.available ? breakEven.monthlyBreakEvenRevenue : null,
+    indicativeAmount: breakEven.status === CALCULATION_STATUS.INDICATIVE ? breakEven.indicativeMonthlyBreakEvenRevenue : null,
+    reason: breakEven.reason || null,
+    evidence: breakEven.evidence || null,
+    trace: breakEven.trace || null,
+  }
+  const challanReadFailed = readFailed('traffic_challans')
+  const monthFromKey = istDateKey(breakEvenMonthRange?.from)
+  const monthToKey = istDateKey(breakEvenMonthRange?.to)
+  const trafficChallanAmount = live(snapshot?.trafficChallans).filter(row => {
+    const key = istDateKey(row.effectiveDate)
+    return key && monthFromKey && monthToKey && key >= monthFromKey && key <= monthToKey
+  }).reduce((sum, row) => sum + money(row.amount), 0)
+  const fullCostAmount = breakEven.available && !challanReadFailed ? breakEven.monthlyBreakEvenRevenue + trafficChallanAmount : null
+  const fullCostBreakeven = {
+    available: fullCostAmount != null,
+    status: fullCostAmount != null ? CALCULATION_STATUS.AUTHORITATIVE : challanReadFailed || breakEven.status === CALCULATION_STATUS.UNAVAILABLE ? CALCULATION_STATUS.UNAVAILABLE : CALCULATION_STATUS.INDICATIVE,
+    amount: fullCostAmount,
+    indicativeAmount: fullCostAmount == null && operatingAmount != null && !challanReadFailed ? operatingAmount + trafficChallanAmount : null,
+    reason: challanReadFailed ? readFailureReason('traffic_challans') : breakEven.reason || null,
+    components: { operatingBreakeven: operatingAmount, trafficChallans: challanReadFailed ? null : trafficChallanAmount },
+    evidence: calculationEvidence({ status: fullCostAmount != null ? CALCULATION_STATUS.AUTHORITATIVE : CALCULATION_STATUS.UNAVAILABLE, reason: challanReadFailed ? readFailureReason('traffic_challans') : breakEven.reason || null, dependencies: { operatingBreakeven: breakEven.status, trafficChallans: !challanReadFailed } }),
+  }
+  const targetReadFailed = readFailed('driver_targets')
+  const monthKey = istMonthKey(breakEvenMonthRange?.to)
+  const targetRecord = targetReadFailed ? null : getApplicableDriverTarget(snapshot?.driverTargets || [], breakEvenMonthRange?.to)
+  const activeDayEvidence = targetReadFailed
+    ? { available: false, activeDays: null, reason: readFailureReason('driver_targets') }
+    : deriveActiveDayEvidence({ shifts: snapshot?.shifts || [], trips: snapshot?.trips || [], driverId: targetRecord?.driverId, monthKey, readEvidence: sourceEvidence })
+  const driverTarget = deriveAuthoritativeDriverTarget({
+    fullCostBreakeven: fullCostBreakeven.amount,
+    fullCostStatus: fullCostBreakeven.status,
+    targetRecord,
+    activeDayEvidence,
+  })
+
   const breakEvenFuelCost = (breakEven.available || breakEven.status === CALCULATION_STATUS.INDICATIVE) && Number.isFinite(Number(breakEven.fuelCostPerKm)) && breakEven.vehicleKm != null && Number.isFinite(Number(breakEven.vehicleKm))
     ? Number(breakEven.fuelCostPerKm) * Number(breakEven.vehicleKm)
     : NaN
@@ -150,12 +207,12 @@ export function deriveFinanceAwarePerformance(snapshot, range, previousPeriod) {
   const actualProfit = performanceActualProfit
   const indicativeProfit = performanceProvisionalProfit
   return {
-    ...base, performanceHeadlineActualProfit: performanceActualProfit, performanceHeadlineProvisionalProfit: performanceProvisionalProfit, performanceHeadlineScheduledEmi: currentScheduledEmi, preBusinessRecoveryMonthly, loanScheduledObligation, loanPrincipal: money(finance?.outstandingPrincipal), loanInterest: currentScheduledInterest, loanProvisionAccumulated: money(finance?.provisionAccumulated), loanProvisionBalance: money(finance?.provisionBalance), actualLoanPaid, actualPrepayment, actualFinancingOutflow, availableCash, cashSurplusAfterFinancing: availableCash, maintenanceProvision: authoritativeMaintenanceProvision, historicalMaintenanceRecoveryMonthly: historicalMaintenanceRecovery, historicalMaintenanceRecoveryForPeriod, preBusinessRecoveryForPeriod, provisionRequired, provisionSetAside: provisionRequired, loanProvisionForPeriod, totalIndicativeProvision, actualProfit, indicativeProfit, provisionAdjustedProfit: Number.isFinite(provisionRequired) ? base.operatingProfit - provisionRequired : NaN, monthlyBreakEvenRevenue, breakEvenRevenue: monthlyBreakEvenRevenue,
+    ...base, performanceHeadlineActualProfit: performanceActualProfit, performanceHeadlineProvisionalProfit: performanceProvisionalProfit, performanceHeadlineScheduledEmi: currentScheduledEmi, preBusinessRecoveryMonthly, loanScheduledObligation, loanPrincipal: money(finance?.outstandingPrincipal), loanInterest: currentScheduledInterest, loanProvisionAccumulated: money(finance?.provisionAccumulated), loanProvisionBalance: money(finance?.provisionBalance), actualLoanPaid, actualPrepayment, actualFinancingOutflow, availableCash, cashSurplusAfterFinancing: availableCash, maintenanceProvision: authoritativeMaintenanceProvision, historicalMaintenanceRecoveryMonthly: historicalMaintenanceRecovery, historicalMaintenanceRecoveryForPeriod, preBusinessRecoveryForPeriod, provisionRequired, provisionSetAside: provisionRequired, loanProvisionForPeriod, totalIndicativeProvision, actualProfit, indicativeProfit, provisionAdjustedProfit: Number.isFinite(provisionRequired) ? base.operatingProfit - provisionRequired : NaN, operatingBreakeven, fullCostBreakeven, driverTarget, snapshotAsOf: snapshot?.asOf || null,
     breakEvenInputs: { ...(base.breakEvenInputs || {}), scheduledEmiMonthly: monthScheduledEmi, fixedCosts: breakEven.fixedCosts, maintenanceProvisionPerKm: breakEven.maintenanceProvisionPerKm ?? base.breakEvenInputs?.maintenanceProvisionPerKm, vehicleKmBasis: breakEven.vehicleKm ?? null, vehicleKmBasisSource: breakEven.vehicleKmSource || normalizedMonthlyKmSource, normalizedMonthlyKmSource, preBusinessRecoveryMonthly: monthPreBusinessRecovery, historicalMaintenanceRecoveryMonthly: monthHistoricalMaintenanceRecovery, fuelCostPerKm: breakEven.fuelCostPerKm ?? base.breakEvenInputs?.fuelCostPerKm, fuelCostPerKmSource: base.breakEvenInputs?.fuelCostPerKmSource || null, fuelEvidence: base.breakEvenInputs?.fuelEvidence || null, fuelCostMonthly: breakEvenFuelCost, maintenanceProvisionMonthly: breakEvenMaintenanceProvision, financialObligationMonthly: breakEvenFinancialObligation, complianceProvisionMonthly: breakEvenComplianceProvision, otherRequiredMonthly: breakEvenOtherRequired },
     finance: { ...(finance || {}), available: !!finance?.available, reason: finance?.available ? null : loanUnavailableReason, annualInterestRatePercent: finance?.annualInterestRatePercent ?? null, preBusinessRecoveryMonthly, historicalMaintenanceRecoveryMonthly: historicalMaintenanceRecovery, historicalMaintenanceRecoveryForPeriod, businessStartDate: businessStart?.toISOString() || null, previousOutstandingPrincipal: previousFinance?.available ? previousFinance.outstandingPrincipal : null, overdueAmount: finance?.totalOverdue ?? 0, remainingInterest: finance?.remainingInterest ?? 0, scheduledFinalDate: finance?.scheduledFinalDate ?? null, totalInterest: finance?.totalInterest ?? 0 },
-    authority: { ...(base.authority || {}), loan: 'CANONICAL_FINANCE_LOAN_ENGINE', breakEven: 'AUTHORITATIVE_MONTHLY_BREAK_EVEN', breakEvenTrace: breakEven.trace || null, actualProfit: 'OPERATING_PROFIT_MINUS_FULL_SCHEDULED_EMI', indicativeProfit: 'PROVISIONAL_PROFIT_AFTER_SCHEDULED_EMI_AND_NORMALIZED_HISTORICAL_RECOVERY' },
-    completeness: { ...(base.completeness || {}), loan: !!finance?.available, breakEven: breakEven.available },
-    calculationEvidence: { fuelCostPerKm: base.breakEvenInputs?.fuelEvidence || null, breakEven: breakEven.evidence || null },
-    indicative: { monthlyBreakEvenRevenue: hasIncompleteActiveLoan ? null : breakEven.indicativeMonthlyBreakEvenRevenue ?? null }, breakEvenTrace: breakEven.trace || null,
+    authority: { ...(base.authority || {}), loan: 'CANONICAL_FINANCE_LOAN_ENGINE', operatingBreakeven: 'AUTHORITATIVE_OPERATING_BREAKEVEN', fullCostBreakeven: 'OPERATING_BREAKEVEN_PLUS_TRAFFIC_CHALLANS', driverTarget: driverTarget.authority || null, breakEvenTrace: breakEven.trace || null, actualProfit: 'OPERATING_PROFIT_MINUS_FULL_SCHEDULED_EMI', indicativeProfit: 'PROVISIONAL_PROFIT_AFTER_SCHEDULED_EMI_AND_NORMALIZED_HISTORICAL_RECOVERY' },
+    completeness: { ...(base.completeness || {}), loan: !!finance?.available, operatingBreakeven: operatingBreakeven.available, fullCostBreakeven: fullCostBreakeven.available, driverTarget: driverTarget.status === 'AUTHORITATIVE' },
+    calculationEvidence: { fuelCostPerKm: base.breakEvenInputs?.fuelEvidence || null, operatingBreakeven: operatingBreakeven.evidence || null, fullCostBreakeven: fullCostBreakeven.evidence || null, driverTarget: { status: driverTarget.status, reason: driverTarget.reason, activeDays: driverTarget.activeDays ?? null, reconciliationStatus: activeDayEvidence.reconciliationStatus || null } },
+    indicative: { operatingBreakeven: operatingBreakeven.indicativeAmount, fullCostBreakeven: fullCostBreakeven.indicativeAmount }, breakEvenTrace: breakEven.trace || null,
   }
 }
