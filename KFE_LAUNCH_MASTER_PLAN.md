@@ -84,7 +84,7 @@ Freeze the exact source commit and exact APK/artifact identity. Any source chang
 
 ## Phase 11 — Controlled Real-World / Physical-Device Pilot
 
-Physical-device acceptance is separate from automated CI. It must cover the required native GPS, permission, offline, retry, locality, overlay, Work, Timeline, Performance, Admin and backup scenarios on the exact candidate build.
+Physical Android/phone testing is part of Phase 11 and is separate from automated CI. It must cover the required native GPS, permission, offline, retry, locality, overlay, Work, Timeline, Performance, Admin and backup scenarios on the exact candidate build.
 
 ## Phase 12 — Pilot Reconciliation
 
