@@ -10,7 +10,7 @@ const adminRepositorySource = fs.readFileSync(path.join(root, 'src/repositories/
 const performanceSource = fs.readFileSync(path.join(root, 'src/application/performance/phaseOnePerformanceService.js'), 'utf8')
 const serviceWorkerSource = fs.readFileSync(path.join(root, 'public/service-worker.js'), 'utf8')
 
-assert.equal(Object.keys(CANONICAL_ADMIN_STORE_MAP).length, 12, 'Only approved active Admin forms may be mapped.')
+assert.equal(Object.keys(CANONICAL_ADMIN_STORE_MAP).length, 10, 'Only approved active Admin forms may be mapped.')
 assert.equal(Object.prototype.hasOwnProperty.call(CANONICAL_ADMIN_STORE_MAP, 'driverCollectedData'), false)
 assert.match(adminRepositorySource, /deletedAt/)
 assert.match(adminRepositorySource, /record\.deleted\s*=\s*true/)
