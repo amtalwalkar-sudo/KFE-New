@@ -33,6 +33,8 @@ Anything outside these five capabilities is out of product scope. Do not restore
 | Business meaning and business rules | KFE_BUSINESS_RULES_REGISTER.md | Rule meaning, invariants, business semantics |
 | Architecture / ownership / layer boundaries | docs/KFE-ARCHITECTURE-CONTRACT.md | Responsibility and implementation boundaries |
 | Canonical domain/data model | docs/KFE-CANONICAL-DATA-CONTRACT.md | Entities, fields, relationships, source-of-truth data |
+| Calculation formulas/dependencies | docs/KFE-CALCULATION-SPECIFICATION.md | Calculation definitions, component inclusion/exclusion and evidence semantics |
+| Calculation source ownership | docs/CALCULATION-AUTHORITY-MATRIX.md | Canonical source and failure ownership by calculation component |
 | Operational lifecycle/state machine | docs/KFE-OPERATIONAL-LIFECYCLE-CONTRACT.md | Shift/trip/cancellation and end-shift transitions across surfaces |
 | PWA UI / shell / presentation boundary | docs/UI-UX-SHELL-CONTRACT.md | Visual and presentation architecture |
 | Work cockpit presentation | KFE_WORK_COCKPIT_BASELINE.md | Work-specific presentation of the canonical lifecycle |
@@ -45,6 +47,7 @@ Anything outside these five capabilities is out of product scope. Do not restore
 ## 3. Supporting documents — not competing authorities
 
 ### Current UI and financial Performance evidence
+- docs/ACCEPTANCE_MATRIX.md and docs/PHASE_3_FINANCIAL_CLOSEOUT.md — supporting acceptance inventory and Phase 3 closeout evidence; neither creates a business rule or calculation authority.
 - docs/ADMIN-ARCHITECTURE-AUDIT-2026-10-31.md — Admin implementation audit evidence; subordinate to the architecture and universal form contracts.
 - docs/ADMIN-EXTENSIBILITY-AND-STABILITY-CONTRACT.md — current Admin source-form and stability mechanics; does not authorize new workflows.
 - docs/KFE-WHOLE-APP-ARCHITECTURE-AUDIT-2026-10-31.md — whole-app implementation audit evidence; does not create new product scope.
