@@ -9,7 +9,7 @@ const view = read('src/views/AdminView.vue')
 const navigation = read('src/presentation/admin/adminNavigation.js')
 const backup = read('src/application/backup/backupService.js')
 
-assert.match(repository, /const ACTIVE_ADMIN_FORM_KEYS = new Set\(\['businessSetup','vehicle','driver','compliance','maintenance','loan','loanPayment','prepayment','settlement','driverTarget','breakEvenInputs','trafficChallan'\]\)/)
+assert.match(repository, /const ACTIVE_ADMIN_FORM_KEYS = new Set\(\['businessSetup','vehicle','driver','compliance','maintenance','loan','settlement','driverTarget','breakEvenInputs','trafficChallan'\]\)/)
 assert.match(repository, /if \(!ACTIVE_ADMIN_FORM_KEYS\.has\(formKey\)\) throw new Error/)
 assert.match(repository, /async remove\(formKey, id\)/)
 assert.match(repository, /loanPayment|prepayment|driverTarget|breakEvenInputs|settlement/)
