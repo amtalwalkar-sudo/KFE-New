@@ -71,13 +71,15 @@ Any external provider used by an explicitly approved current capability sits beh
 
 No layer may silently assume ownership already assigned to another layer.
 
-## 4. Basic Performance calculation boundary
+## 4. Financial calculation boundary
 
-- Only the recorded-data calculations explicitly defined in `KFE_BUSINESS_RULES_REGISTER.md` are in scope.
-- Presentation consumes the basic Performance read model rather than reproducing formulas.
-- Application coordinates the read model and does not introduce additional financial models.
-- Provider adapters never calculate KFE business meaning.
-- Historical calculation registries/specifications do not authorize additional product behavior.
+- The business-rule register owns Operating Breakeven, Full-Cost Breakeven, Driver Target, period attribution, traffic-challan treatment and every formula.
+- Operating Breakeven and Full-Cost Breakeven are distinct outputs. Traffic challans are excluded from Operating Breakeven and included only in Full-Cost Breakeven.
+- Domain owns deterministic formulas and invariants; application owns orchestration, isolated source reads, consistent as-of snapshots and component-specific failure propagation; repositories own authoritative source reads and persistence; presentation renders read models only.
+- Full-Cost source isolation must preserve each read's failure reason for the dependent component while sharing common prerequisites. No fallback estimate or placeholder may masquerade as a complete result.
+- Driver Target depends on the actual complete Full-Cost Breakeven result and uses a fixed monthly surplus target. Active days affect classification/averages, not target proration.
+- Manual source facts carry business/effective dates in addition to record timestamps. Domain calculations use the business date where the rule requires it.
+- Provider adapters never define KFE business meaning. Historical code/specifications are not authority when contradicted by the current business-rule register.
 
 ## 5. Data authority
 
