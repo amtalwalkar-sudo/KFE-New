@@ -32,8 +32,12 @@ export function deriveActiveDayEvidence({ shifts = [], trips = [], driverId, mon
   if (!driverId || !monthKey) return { available: false, activeDays: null, reason: 'MISSING_DRIVER_OR_MONTH', source: 'WORK_SHIFT_AND_ASSIGNED_COMPLETED_RIDES' }
   const shiftById = new Map(live(shifts).filter(shift => shift?.id).map(shift => [shift.id, shift]))
   const completedByShift = new Map()
+  const tripsByShift = new Map()
   for (const trip of live(trips)) {
-    if (String(trip?.status || '').toUpperCase() !== 'COMPLETED' || !trip?.shiftId) continue
+    if (!trip?.shiftId) continue
+    if (!tripsByShift.has(trip.shiftId)) tripsByShift.set(trip.shiftId, [])
+    tripsByShift.get(trip.shiftId).push(trip)
+    if (String(trip?.status || '').toUpperCase() !== 'COMPLETED') continue
     const shift = shiftById.get(trip.shiftId)
     if (!shift) continue
     const shiftDriver = shift.driverId || shift.assignedDriverId || null
@@ -58,8 +62,19 @@ export function deriveActiveDayEvidence({ shifts = [], trips = [], driverId, mon
       reconciliationStatus = 'INCOMPLETE_SHIFT_REVENUE'
       continue
     }
-    const tripRevenue = evidence.trips.reduce((sum, trip) => sum + (finite(trip.revenue) ?? 0), 0)
-    if (Math.abs(tripRevenue - shiftRevenue) > 0.01 && evidence.trips.every(trip => finite(trip.revenue) != null)) reconciliationStatus = 'RECONCILIATION_MISMATCH'
+    const allShiftTrips = tripsByShift.get(shiftId) || []
+    const completeTripValues = allShiftTrips.every(trip => {
+      const status = String(trip?.status || '').toUpperCase()
+      return status === 'CANCELLED' ? finite(trip.cancelledRevenue) != null : status !== 'COMPLETED' || finite(trip.revenue) != null
+    })
+    const tripRevenue = allShiftTrips.reduce((sum, trip) => {
+      const status = String(trip?.status || '').toUpperCase()
+      if (status === 'CANCELLED') return sum + (finite(trip.cancelledRevenue) ?? 0)
+      if (status === 'COMPLETED') return sum + (finite(trip.revenue) ?? 0)
+      return sum
+    }, 0)
+    if (completeTripValues && Math.abs(tripRevenue - shiftRevenue) > 0.01) reconciliationStatus = 'RECONCILIATION_MISMATCH'
+    if (!completeTripValues) reconciliationStatus = 'INCOMPLETE_TRIP_REVENUE'
     actualRevenue += shiftRevenue
   }
   return { available: true, activeDays, actualRevenue: reconciliationStatus === 'INCOMPLETE_SHIFT_REVENUE' ? null : actualRevenue, reconciliationStatus, qualifyingShiftCount: completedByShift.size, source: 'WORK_SHIFT_AND_ASSIGNED_COMPLETED_RIDES', operationalDateBoundary: '04:00 IST' }
