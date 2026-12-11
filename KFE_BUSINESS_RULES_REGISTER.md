@@ -7,6 +7,8 @@ This file defines the authoritative business rules. Supporting specifications, f
 
 A rule is authoritative only when it has a BR ID here. Implementation correctness is established by Phase 1–3 audit evidence; this register does not imply that existing code is already correct.
 
+Eligible locality refresh window: only eligible event snapshots within the latest seven days may be refreshed. Successful locality names are saved permanently in canonical PWA storage; the refresh remains user-initiated.
+
 ## Authority rule
 
 **One business fact → one authoritative rule → one canonical implementation path → one canonical persisted outcome → many presentation surfaces.**
