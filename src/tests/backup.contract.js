@@ -16,19 +16,20 @@ assert.throws(() => BackupService.validateBackup({ ...valid, format: 'OTHER' }),
 const missingStore = structuredClone(emptyStores); delete missingStore.settings; assert.throws(() => BackupService.validateBackup({ ...valid, stores: missingStore }), /store set does not exactly match/)
 const duplicate = structuredClone(valid); duplicate.stores.vehicles = [{ id: 'x' }, { id: 'x' }]; assert.throws(() => BackupService.validateBackup(duplicate), /duplicate id/)
 const badId = structuredClone(valid); badId.stores.vehicles = [{ id: '' }]; assert.throws(() => BackupService.validateBackup(badId), /invalid record/)
-const legacyV4Names = ['financial_period_snapshots','settlements','shifts','fuel_logs','odoGaps','pending_mutations','days','trips','gps_snapshots','movement_artifacts','vehicles','drivers','compliance_records','maintenance_records','loans','loan_transactions','loan_payments','prepayments','driver_targets','break_even_inputs','settings','audit_history']
+const legacyV4Names = ['financial_period_snapshots','settlements','shifts','fuel_logs','odoGaps','pending_mutations','days','trips','gps_snapshots','movement_artifacts','vehicles','drivers','compliance_records','maintenance_records','loans','loan_payments','prepayments','driver_targets','break_even_inputs','settings','audit_history']
 const oldV4Stores = Object.fromEntries(legacyV4Names.map(name => [name, []]))
 const oldV4 = { ...valid, formatVersion: 4, source: { ...valid.source, dbVersion: 16 }, stores: oldV4Stores }
 const migratedV4 = BackupService.validateBackup(oldV4)
 assert.equal(migratedV4.formatVersion, BACKUP_FORMAT_VERSION, 'older v4 backups migrate to the current active store set')
 for (const retired of ['days','odoGaps','movement_artifacts','driver_collected_data','admin_records','financial_inputs']) assert.equal(retired in migratedV4.stores, false, retired + ' must be discarded during backup migration')
-for (const active of ['financial_period_snapshots','settlements','loan_payments','prepayments','driver_targets','break_even_inputs','traffic_challans']) assert.ok(active in migratedV4.stores, active + ' must be preserved or initialized during backup migration')
+for (const active of ['loan_transactions','financial_period_snapshots','settlements','loan_payments','prepayments','driver_targets','break_even_inputs','traffic_challans']) assert.ok(active in migratedV4.stores, active + ' must be preserved or initialized during backup migration')
 const oldV5Stores = { ...oldV4Stores, locality_labels: [], shifts: [{ id: 'active-shift', status: 'COMPLETED' }], loan_payments: [{ id: 'retired-payment', amount: 999 }] }
 const oldV5 = { ...valid, formatVersion: 5, source: { ...valid.source, dbVersion: 17 }, stores: oldV5Stores }
 const migratedV5 = BackupService.validateBackup(oldV5)
 assert.equal(migratedV5.formatVersion, BACKUP_FORMAT_VERSION, 'format 5 migrates to current format 8')
 assert.deepEqual(migratedV5.stores.shifts, oldV5Stores.shifts, 'In-scope canonical records survive legacy backup migration.')
 assert.deepEqual(migratedV5.stores.loan_payments, oldV5Stores.loan_payments, 'Recoverable legacy finance source records must survive backup migration.')
+assert.deepEqual(migratedV5.stores.loan_transactions, [], 'Older backups without canonical loan transaction history must initialize it empty.')
 
 assert.equal(typeof BackupService.serializeBackup(withRecord), 'string'); assert.deepEqual(BackupService.validateBackup(BackupService.serializeBackup(withRecord)), withRecord)
 
