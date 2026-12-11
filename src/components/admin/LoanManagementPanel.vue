@@ -131,7 +131,7 @@ async function recordEmi() {
     </section>
     <section class="loan-panel">
       <header><div><span class="loan-kicker">HISTORY</span><h2>Payment records</h2><p>Confirmed EMI and prepayment entries for this loan.</p></div></header>
-      <div v-if="loading" class="loan-empty">Loading payment history…</div><div v-else-if="transactions.length" class="loan-history"><article v-for="item in transactions" :key="item.id"><div><strong>{{ item.type === 'PREPAYMENT' ? 'Prepayment' : 'EMI payment · #' + item.installment }}</strong><small>Paid {{ item.paymentDate }}<template v-if="item.dueDate"> · Due {{ item.dueDate }}</template></small></div><strong>{{ money(item.amount) }}</strong></article></div><div v-else class="loan-empty">No payments recorded yet.</div>
+      <div v-if="loading" class="loan-empty">Loading payment history…</div><div v-else-if="transactions.length" class="loan-history"><article v-for="item in transactions" :key="item.id"><div><strong>{{ item.type === 'PREPAYMENT' ? 'Prepayment' : 'EMI payment · #' + item.installment }}</strong><small>Paid {{ item.paymentDate }}<template v-if="item.dueDate"> · Due {{ item.dueDate }}</template></small></div><strong>{{ money(item.amount) }}</strong><button class="loan-secondary" type="button" :aria-label="'Edit payment on ' + item.paymentDate" @click="beginTransactionCorrection(item)">Edit</button></article></div><div v-else class="loan-empty">No payments recorded yet.</div>
       <form v-if="editingTransaction" class="loan-payment-correction loan-panel" @submit.prevent="saveTransactionCorrection">
         <h3>Correct payment details</h3>
         <div class="loan-fields"><label class="loan-field"><span>Payment date</span><input v-model="editPaymentDate" type="date" required></label>
