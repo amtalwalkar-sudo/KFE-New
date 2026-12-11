@@ -2,18 +2,17 @@
 
 **Status:** AUTHORITATIVE — SOLE BUSINESS-RULE AUTHORITY
 
-This register intentionally defines only the current KFE product scope. Historical calculation specifications are not active product requirements.
+This register is the sole business-rule authority. The current approved product includes operational workflows and the financial calculations described below. Earlier statements retiring Driver Target, Operating Breakeven and Full-Cost Breakeven are superseded by the user's explicit approval on 2026-12-11.
 
 ## 1. Product boundary
 
-KFE consists only of:
-1. Ride workflow, including shift-owned start/end and ride actions.
-2. Read-only Timeline.
-3. Basic Performance based on recorded fares and fuel records.
-4. Basic Admin forms and saved business data.
-5. Capacitor + PWA, with Android-specific capabilities owned by native Capacitor plugins.
+KFE includes:
+1. The canonical Work/Shift/Trip workflow and read-only Timeline.
+2. Performance with recorded operational metrics, Operating Breakeven, Full-Cost Breakeven and Driver Target.
+3. Admin source records and forms needed by those calculations, including Fuel, Maintenance, Compliance, vehicle/driver and applicable finance inputs.
+4. The PWA and native Android adapters, with one logical business/data authority.
 
-Do not add forecasting, targets, break-even models, provisions, profitability models, amortization calculations, payment allocation or unrelated financial calculations without a new explicit user request. The one permitted loan calculation is a read-only monthly EMI estimate from the saved principal, tenure and annual interest rate.
+The financial scope is explicit and bounded by this register. Do not add unrelated forecasts, speculative models, or unapproved financial products. Loan EMI remains a read-only estimate from saved principal, tenure and annual interest rate; it is not a payment schedule or ledger.
 
 ## 2. Ownership and architecture
 
@@ -65,31 +64,57 @@ Rules:
 - Fuel spending includes recorded partial refills. Fuel cost per kilometre is calculated only from consecutive valid full-tank odometer readings. Partial refills do not create a mileage interval. Fuel entry requires an explicitly entered odometer; blank input must not be coerced to zero. Soft-deleted fuel rows never contribute to spending or intervals.
 - Timeline must not invent or backfill business facts.
 
-## 6. Basic Performance
+## 6. Performance and financial calculations
 
-Use only existing recorded data. The current supported summary is:
-- Recorded revenue from completed ride fares and cancellation fees.
+Performance consumes authoritative application read models. Presentation must not reproduce formulas or substitute incomplete/placeholder totals.
+
+### 6.1 Recorded operating metrics
+
+- Recorded revenue from eligible completed-trip fares and recorded cancellation fees.
 - Completed ride count.
-- Recorded fuel spending.
+- Recorded fuel spending, including valid partial refills.
 - Fuel cost per kilometre from valid consecutive full-tank readings.
 - Income after fuel = recorded revenue − recorded fuel spending.
 
-Reporting attribution:
-- Attribute a shift's revenue, completed rides, and cancellation fees to the reporting period containing that shift's end timestamp. For an ongoing shift without an end timestamp, use its start timestamp.
-- A trip linked to a shift follows that shift's reporting period, even when the trip itself crosses midnight or a week/month boundary. Do not split one shift's revenue and ride count across reporting periods.
-- For a legacy trip without a shift ID, use its completion/cancellation event timestamp (falling back to its start timestamp) for period attribution.
-- Fuel spending and fuel cost/km remain attributed by the recorded fuel-entry/interval dates.
+Retain the existing shift-period attribution rules: linked trip revenue and completed rides follow the linked Shift's reporting period; an ongoing Shift uses its start timestamp; legacy unlinked Trips use their completion/cancellation event timestamp, falling back to start. Fuel spending and intervals use their recorded fuel-entry/interval dates.
 
-No forecast, target, break-even, provision, loan-amortization, projected-maintenance, or other derived financial model belongs in the current Performance screen.
+### 6.2 Operating Breakeven and Full-Cost Breakeven
 
-## 7. Admin and persistence
+These are two separate outputs with separately named totals, explanations and acceptance tests.
 
-- Admin is limited to basic forms, saved records, and the existing essential settings/recovery safeguards.
-- Forms must remain usable on mobile and save through the canonical application/repository path.
-- Preserve saved business data when removing obsolete features or UI.
-- Do not add calculations or workflows merely because old code, tests, or documents mention them.
-- Any destructive data reset must remain an explicit user action and retain the existing recovery safeguards.
+- **Operating Breakeven** includes the approved operating cost categories and excludes traffic challans.
+- **Full-Cost Breakeven** includes the approved full-cost categories, including traffic challans as non-operating costs.
+- The two outputs must not be collapsed into one ambiguous legacy “breakeven” total. Every presentation surface must identify which result it displays.
+- Each source read has an explicit owner and failure state. A failure reason must be carried to the component that depends on that read. Shared prerequisites remain shared and must not be duplicated or silently replaced with estimates.
+- Missing, incomplete, stale, unsupported or failed source data must produce an explicit unavailable/incomplete state, not a fabricated or inferred total.
+- The detailed calculation dependency register and tests must enumerate the exact source categories, units, periods, effective-date behavior, allocation rules, rounding and exclusions before implementation is considered accepted.
 
-## 8. Future changes
+### 6.3 Driver Target
 
-This scope is the default boundary for future work. A new capability requires an explicit user request before implementation. Old documentation, unused code, tests, and registry entries do not independently authorize bringing an out-of-scope feature back.
+- Achievement uses the actual, complete Full-Cost Breakeven result. A placeholder, inferred expense sum, Operating Breakeven, or partial cost total is not acceptable.
+- The target is a fixed monthly surplus above Full-Cost Breakeven. It is not prorated by active days.
+- Active days affect classification and averages only.
+- Active-day evidence is derived from Work/Shift plus assigned completed rides, using the 04:00 operational-date boundary.
+- Missing/incomplete Full-Cost Breakeven, missing active-day evidence, zero active days, source failures, reconciliation mismatches and inconsistent calculation snapshots must be explicit non-success states and covered by regression tests.
+- Calculation inputs and the displayed result must come from one consistent as-of snapshot.
+
+### 6.4 Maintenance independence and historical kilometre projection
+
+- Historical interval-to-daily-kilometre projection may feed Full-Cost calculations only through its approved, validated source contract.
+- Integrating that projection must preserve Maintenance source/history independence; a projection failure must not corrupt or hide saved Maintenance records.
+- Correction, retry, incomplete-interval and unsupported-date cases require regressions.
+- Fuel historical maturation/backfill remains deferred until the preceding acceptance sequence is complete; this does not waive current source-read, interval-validation or calculation tests.
+
+## 7. Admin, source inputs and persistence
+
+- Admin forms collect and correct authoritative source facts through the canonical application/repository path.
+- Financial source records required by Operating Breakeven, Full-Cost Breakeven and Driver Target remain active and must preserve their relationships and history.
+- Every manual source entry that represents a business event or period-bound fact must include an explicit business/effective date. The effective date is distinct from createdAt/updatedAt and must be used for period attribution where the rule requires it.
+- Corrections preserve an auditable distinction between the original record, the corrected business value/date and the time the correction was recorded.
+- Forms remain mobile-usable, validate required values and dates, preserve user input after recoverable failures, and clearly confirm only committed changes.
+- Preserve saved business data and history. Removing an obsolete UI or code path must not silently delete source records needed by current calculations or historical reconstruction.
+- Destructive data reset remains an explicit user action with recovery safeguards.
+
+## 8. Authority and future changes
+
+This approved scope supersedes earlier simplified-scope exclusions in older documents and merged PR descriptions. Historical documents and merged PRs remain immutable history, but cannot override this current authority. Any further capability beyond the scope defined here requires explicit user approval.
