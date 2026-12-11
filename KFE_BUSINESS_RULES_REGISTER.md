@@ -138,6 +138,27 @@ The disagreement must be corrected/documented; it must never be resolved by sile
 - Duplicate/replay protection
 - Revenue authority/provenance
 
+### BR-05.1 — Four event GPS snapshots and locality resolution
+
+Capture a one-shot GPS snapshot for these four ride events:
+- Going to pickup: `PICKUP_START`.
+- Ride cancellation: `TRIP_CANCELLED`.
+- Trip start: `TRIP_START`.
+- Trip end: `TRIP_END`.
+
+Rules:
+- GPS capture must work offline and must not require continuous tracking.
+- Each event requests fresh fixes immediately at approximately three-second intervals, with a maximum window of 30 seconds measured from that event's original timestamp. Accept only a provider fix at or after the event and before the window expires; when accuracy is supplied it must be 75 metres or better. If accuracy is missing, preserve the coordinate as an unverified fix but do not reverse geocode it. A pending event may resume on a later ride event, app open, or explicit GPS-status refresh only while its original window remains open. Once expired, discard it rather than attaching a later location. No idle foreground service or timed retry is allowed.
+- Preserve provider capture timestamp (`capturedAt`) separately from ride event timestamp (`eventAt`); do not change established ride timestamp behavior.
+- Missing permissions or an unavailable fix must not block the ride action or fabricate coordinates.
+- Persist event snapshots independently from ride business facts. Timeline is read-only and must not mutate ride records.
+- GPS snapshot capture never starts reverse geocoding. The PWA resolves all four event types only after an explicit Timeline pull-to-refresh, without blocking ride actions. New reverse geocoding is restricted to event timestamps within the latest seven days.
+- Save successful locality names permanently in PWA IndexedDB by canonical snapshot ID; do not silently overwrite them. Native Android stores coordinates only.
+- Show a saved verified locality when available; otherwise show valid stored coordinates without checking connectivity. Only explicit Timeline pull-to-refresh checks connectivity and attempts locality resolution. No automatic connectivity polling, locality retry loop, or background locality queue.
+- Show only provider-verified locality names. Reject missing accuracy, invalid coordinates, distant provider results, and broad-only results. Never guess or fabricate a locality.
+- Invalid coordinates or supplied accuracy worse than 75 metres remain `Location unavailable`. Timeline never checks connectivity just to decide what to display.
+- A cancellation snapshot is not a drop-off location.
+
 ### BR-06 — Operating expenses
 - CNG/fuel
 - Fuel quantity
