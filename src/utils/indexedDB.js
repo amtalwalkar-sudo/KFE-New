@@ -105,6 +105,20 @@ const openDatabase = name => new Promise((resolve, reject) => {
     createSimpleStore(db, 'compliance_records', ['vehicleId', 'complianceType', 'validUntil']); createSimpleStore(db, 'maintenance_records', ['vehicleId', 'performedOn'])
     createSimpleStore(db, 'loans', ['status', 'startDate'])
     createSimpleStore(db, 'loan_transactions', ['loanId', 'paymentDate', 'type'])
+    // Financial source/history stores are restored by schema 20 after the
+    // superseded simplified-scope migration retired them. Existing recoverable
+    // records arrive through supported backup migration; new records use these
+    // canonical stores.
+    createSimpleStore(db, 'loan_payments', ['loanId', 'paidOn'])
+    createSimpleStore(db, 'prepayments', ['loanId', 'paidOn'])
+    createSimpleStore(db, 'driver_targets', ['driverId', 'effectiveFrom'])
+    createSimpleStore(db, 'break_even_inputs', ['effectiveFrom'])
+    createSimpleStore(db, 'settlements', ['sourceId', 'sourceType', 'settledOn'])
+    createSimpleStore(db, 'traffic_challans', ['vehicleId', 'effectiveDate'])
+    if (!db.objectStoreNames.contains('financial_period_snapshots')) {
+      const store = db.createObjectStore('financial_period_snapshots', { keyPath: 'periodKey' })
+      store.createIndex('closedAt', 'closedAt', { unique: false })
+    }
     createSimpleStore(db, 'form_drafts', ['formId', 'parentId', 'ownerId', 'updatedAt']); createSimpleStore(db, 'canonical_operations', ['entityType', 'createdAt']); createSimpleStore(db, 'settings', ['settingKey', 'updatedAt']); createSimpleStore(db, 'audit_history', ['entityId', 'entityType', 'action', 'createdAt'])
     if (db.objectStoreNames.contains('trips')) {
       const trips = e.target.transaction.objectStore('trips')
