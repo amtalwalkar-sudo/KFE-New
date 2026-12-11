@@ -92,7 +92,7 @@ async function recordEmi() {
 <template>
 <section class="loan-workspace" aria-label="Loan repayments and history">
   <div v-if="loans.length" class="loan-picker">
-    <label class="loan-field"><span>Select loan</span><select v-model="selectedId"><option v-for="loan in loans" :key="loan.id" :value="loan.id">{{ loan.values?.lender || 'Loan' }} · {{ loan.values?.accountReference || loan.id.slice(0,8) }}</option></select></label>
+    <label class="loan-field"><span>Select loan</span><select v-model="selectedId"><option v-for="loan in loans" :key="loan.id" :value="loan.id">{{ loan.values?.lender || 'Loan' }} · {{ loan.values?.accountReference || loan.values?.startDate || 'Saved loan' }}</option></select></label>
     <div class="loan-picker-actions"><button class="loan-secondary" type="button" :disabled="busy" @click="emit('create')">＋ Add loan</button><button class="loan-secondary" type="button" :disabled="!selectedLoan || busy" @click="emit('edit', selectedLoan)">Edit loan details</button></div>
   </div>
   <div v-if="!loans.length" class="loan-empty"><p>Create a loan to start tracking its EMI schedule and repayments.</p><button class="loan-primary" type="button" :disabled="busy" @click="emit('create')">＋ Add loan</button></div>
