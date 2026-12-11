@@ -26,7 +26,7 @@ const adminView = await readFile(new URL('../views/AdminView.vue', import.meta.u
 assert.match(adminView, /getAdminSettingsKey\(key\)/)
 assert.match(adminView, /Before resetting, create a phone backup JSON file and keep it somewhere you control/)
 assert.match(adminView, /private recovery checkpoint[\s\S]*not a substitute for your own exported backup/)
-assert.match(adminView, /Driver Monthly Target/); assert.match(adminView, /Breakeven Planning/); assert.match(adminView, /Loan Prepayment/); assert.doesNotMatch(adminView, /\{\{\s*record\.id\s*\}\}/)
+assert.ok(ADMIN_NAVIGATION_ITEMS.some(item => item.title === 'Driver Monthly Target')); assert.ok(ADMIN_NAVIGATION_ITEMS.some(item => item.title === 'Breakeven Planning')); assert.ok(ADMIN_NAVIGATION_ITEMS.some(item => item.title === 'Loan Prepayment')); assert.doesNotMatch(adminView, /\{\{\s*record\.id\s*\}\}/)
 assert.doesNotMatch(getAdminFormDefinition('vehicle').fields.map(field => field.key).join(','), /expiryDate|active/, 'Vehicle form must not expose legacy expiry/duplicate active fields.')
 assert.doesNotMatch(adminView, /notificationsEnabled|Enable notifications/, 'Application Settings is Dark Only; notification preferences are not an extra setting.')
 console.log('Basic Admin forms and navigation contract: PASS')
