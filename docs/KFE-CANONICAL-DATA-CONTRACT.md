@@ -86,11 +86,11 @@ Ride-distance fields may remain in historical records for compatibility, but the
 
 ### Maintenance and Compliance
 
-Maintenance and Compliance records are authoritative Admin-entered source facts. The current product may display and edit their saved form data, but it does not calculate maintenance provisions, compliance provisions, break-even, targets, or profitability from them.
+Maintenance and Compliance records are authoritative Admin-entered source facts. Their effective business dates and history must be preserved. Approved maintenance source values may participate in Full-Cost calculations through the business-rule/application dependency contract; this must not mutate or replace the underlying Maintenance history. Compliance facts remain independently stored and are included only where the approved calculation register explicitly says so.
 
-### Loan and historical finance records
+### Loan and financial source records
 
-The current model retains Loan terms as source facts. The Admin UI may display a derived monthly EMI estimate from principal, tenure and annual interest rate; the estimate is not persisted. Historical loan-payment, prepayment, settlement, driver-target, and break-even-input stores are retired and removed by the schema 18 migration. Legacy backup formats remain readable as migration inputs, but those retired store payloads are discarded and are not restored. No payment schedule, payment history, remaining-balance tracking, prepayment, payment allocation or loan ledger is active.
+Loan terms remain authoritative source facts; a read-only monthly EMI estimate may be derived from principal, tenure and annual interest rate and is not persisted. Financial source records required by the approved Operating Breakeven, Full-Cost Breakeven and Driver Target calculations must remain available through canonical repositories and backup/restore. Do not discard target or break-even source facts merely because an older schema migration retired them under the superseded simplified scope. Exact entities, relationships and migration behavior must be reconciled against the current domain model and existing user records before destructive schema changes are made. No unapproved payment ledger or amortization workflow is implied by this approval.
 
 ### GPS event snapshots
 
@@ -102,15 +102,18 @@ Canonical writes that support mutation/audit coupling write the canonical record
 
 ## 6. In-scope derived values
 
-| Value | Saved source | Rule |
+| Value | Saved source | Rule / authority |
 |---|---|---|
 | Recorded revenue | Saved Shift/Trip facts | Completed ride fares plus saved cancellation fees; missing fees are zero |
 | Completed ride count | Saved Trip records | Count completed rides in the selected period |
 | Fuel spending | Saved fuel logs | Sum recorded refill amounts in the selected period, including partial refills |
 | Fuel cost/km | Saved full-tank fuel observations | Consecutive valid full-tank odometer readings only |
 | Income after fuel | Recorded revenue and fuel logs | Recorded revenue minus recorded fuel spending |
+| Operating Breakeven | Approved operating cost source facts | Excludes traffic challans; formula and category set owned by the business-rule register |
+| Full-Cost Breakeven | Approved full-cost source facts | Includes traffic challans; must be complete and independently traceable |
+| Driver Target | Full-Cost Breakeven plus active-day evidence | Fixed monthly surplus above Full-Cost Breakeven; no active-day proration |
 
-No other derived financial values are in scope. UI and presentation must not reproduce formulas or create a competing source of truth.
+A derived calculation must retain its source lineage, effective/as-of date, completeness state and failure reasons. UI and presentation must not reproduce formulas or create a competing source of truth.
 
 ## 7. Lifecycle and deletion
 
@@ -135,9 +138,9 @@ Validate existing canonical relationships at the repository boundary, including 
 
 Canonical persistence and read models must be accessed through the application/repository boundary. Presentation screens must not become a second persistence authority.
 
-## 9. Input and derivation rule
+## 9. Input, effective-date and correction rule
 
-Users enter source facts through the Work or Admin forms. Only the explicitly supported values listed in Section 6 are derived for Performance. Missing or invalid inputs must not be fabricated. Historical fields and records can be preserved without activating their former calculation models.
+Users enter source facts through Work or Admin forms. Every manual entry representing a business event or period-bound source fact must carry an explicit business/effective date, separate from createdAt/updatedAt. Period-based calculations use that effective date where specified by the business-rule register. Corrections preserve the original audit trail and record both the corrected effective value/date and the correction timestamp. Missing or invalid inputs must not be fabricated; incomplete calculations remain visibly incomplete rather than displaying a plausible substitute.
 
 ## 10. Timeline and location evidence boundary
 
@@ -157,10 +160,16 @@ This document is the sole canonical data-model authority. Phase persistence/oper
 
 If a data rule is discovered in a supporting document, it must be migrated here (or to the business-rule/calculation authority when its responsibility is semantic/formula ownership) before the supporting document is treated as current.
 
-## 12. Removed legacy/supporting stores
+## 12. Financial data migration and preservation
 
-Schema version 18 removes the obsolete stores `odoGaps`, `days`, `movement_artifacts`, `loan_payments`, `prepayments`, `driver_targets`, `break_even_inputs`, `settlements`, `financial_period_snapshots`, `driver_collected_data`, `admin_records`, and `financial_inputs`. None has an active product workflow, current calculation authority, or current write path. There is no replacement store or Admin entry.
+Earlier schema/documentation decisions removed or retired target and break-even stores under a simplified product scope that is now superseded. Those migrations remain historical facts and must not be reversed by blindly recreating old tables or discarding current records.
 
-Backup format version 6 contains only the active canonical records and required recovery evidence. Backup formats 1 through 5 remain accepted as migration inputs: their structure is validated, active in-scope records are retained, and retired store payloads are discarded before restore. Phone export, Dropbox backup, internal recovery checkpoints, and restore all use the same current store set.
+Before financial implementation is accepted:
+- Inventory current and legacy financial source records, their schema versions, relationships, provenance and effective dates.
+- Define the canonical current entities and migration path for Operating Breakeven, Full-Cost Breakeven and Driver Target source facts.
+- Preserve all recoverable user-entered source facts and audit history. Do not silently discard legacy financial payloads needed for the approved calculations.
+- Make migrations idempotent, correction-safe and backup/restore compatible.
+- Verify browser IndexedDB and Android Room/SQLite adapters expose the same logical records, effective dates, completeness and calculation inputs.
+- Add regression coverage for upgrade, backup, restore, missing/partial records and historical records.
 
-The schema migration drops retired object stores on upgrade. It does not rewrite or delete active Shift, Trip, Fuel, GPS, Vehicle, Driver, Compliance, Maintenance, Loan source, Settings, mutation, or audit records.
+The exact physical store names and migration implementation are implementation decisions subordinate to this canonical contract; do not infer them from retired schema names.
