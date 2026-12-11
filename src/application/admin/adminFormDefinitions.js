@@ -85,7 +85,7 @@ export const ADMIN_FORM_DEFINITIONS={
       select('driverId','Driver',[],{section:'Target period',required:true}),
       date('effectiveFrom','Effective date',{section:'Target period',required:true,help:'Use the first day of the month this target applies to.'}),
       number('desiredDriverProfit','Monthly surplus above Full-Cost Breakeven',{section:'Target amount',required:true,min:0,step:0.01,help:'This fixed monthly surplus is added to the complete Full-Cost Breakeven. Active days do not reduce the monthly target.'}),
-      select('active','Status',['Active','Inactive'],{section:'Target status',required:true,defaultValue:'Active'}),
+      select('status','Status',['ACTIVE','INACTIVE'],{section:'Target status',required:true,defaultValue:'ACTIVE'}),
       textarea('notes','Notes',{section:'Additional context'})
     ]
   },
