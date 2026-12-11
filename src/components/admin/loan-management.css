@@ -2,7 +2,7 @@
 
 .loan-payment-correction {
   margin-top: 1rem;
-  border: 1px solid var(--kfe-ui-border, #303943);
+  border: 1px solid var(--kfe-ui-border);
   border-radius: 14px;
   padding: 1rem;
 }
