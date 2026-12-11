@@ -37,7 +37,7 @@ assert.equal(trip.revenue, 327)
 assert.equal(fuel.odometer, 1200); assert.equal(fuel.amount, 820); assert.equal(fuel.quantityKg, 10); assert.equal(fuel.capturedAt, '2026-09-10T18:00:00+05:30')
 assert.match(normalization, /normalizeShiftInput/); assert.match(normalization, /normalizeTripInput/); assert.match(normalization, /normalizeFuelInput/)
 
-assert.deepEqual(ADMIN_FORM_KEYS, ['businessSetup','vehicle','driver','compliance','maintenance','loan','loanPayment','prepayment','settlement','driverTarget','breakEvenInputs','trafficChallan'])
+assert.deepEqual(ADMIN_FORM_KEYS, ['businessSetup','vehicle','driver','compliance','maintenance','loan','settlement','driverTarget','breakEvenInputs','trafficChallan'])
 for (const key of ADMIN_FORM_KEYS) {
   const definition = getAdminFormDefinition(key)
   assert.ok(definition?.fields?.length, `${key} must retain its basic source form`)
